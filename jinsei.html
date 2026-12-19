@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人生すごろく100 2人対戦</title>
+<meta name="description" content="アカウント不要、URLを送るだけで2人でオンライン対戦できる100マスの人生すごろく">
+<meta property="og:title" content="人生すごろく100 2人対戦">
+<meta property="og:description" content="ルーレットを回して就職・結婚・マイホーム。100マスの人生すごろくを2人で">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffcf3f;--ink:#2b1d0e;--mute:#6b5326;--card:#fffdf6;--p0:#e5322d;--p1:#1f6feb;--acc:#2b1d0e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:800}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--ink);color:var(--bg)}
+.sec{background:rgba(43,29,14,.12);color:var(--ink)}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid rgba(43,29,14,.3);background:#fff;color:var(--ink);padding:0 14px;width:100%}
+h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",sans-serif;font-weight:400}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.lobby{max-width:1100px;margin:0 auto;padding:28px 18px 48px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.lobby h1{font-size:clamp(36px,6.5vw,56px);line-height:1.1;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 22px}
+.panel{background:var(--card);border-radius:20px;padding:20px;display:grid;gap:14px;box-shadow:0 6px 0 rgba(43,29,14,.15)}
+.panel label{font-weight:800;font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>input{flex:1 1 140px;width:auto}
+.or{text-align:center;color:var(--mute);font-size:14px}
+#jcode{text-transform:uppercase;letter-spacing:.2em;font-weight:800}
+#status{min-height:1.5em;color:var(--p0);font-size:14px;margin:0;font-weight:800}
+details{margin-top:18px;font-size:15px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+details ul{padding-left:1.2em;margin:4px 0}
+.mini{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;background:var(--card);padding:10px;border-radius:18px;box-shadow:0 6px 0 rgba(43,29,14,.15)}
+.mini i{aspect-ratio:1;border-radius:4px;display:block}
+@media(max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}.mini{max-width:340px;margin:0 auto;width:100%}}
+</style>
+<main class="lobby" id="lobby">
+  <div class="mini" id="mini" aria-hidden="true"></div>
+  <div>
+    <h1>人生すごろく100</h1>
+    <p class="lead">ルーレットを回して100マスの人生を進む2人用すごろく。就職・結婚・マイホームを経て、ゴールで資産の多い方が勝ち。アカウント不要、URLを送るだけで遊べます。</p>
+    <div class="panel">
+      <p id="joinlead" hidden style="margin:0;font-weight:800">対戦に招待されています。名前を入れて参加してください。</p>
+      <div><label for="name">あなたの名前</label><input id="name" maxlength="12" placeholder="例：たくみ" autocomplete="nickname"></div>
+      <div id="hostpart" style="display:grid;gap:14px">
+        <button class="pri" id="create" disabled>部屋を作る</button>
+        <div class="or">または、部屋コードで参加</div>
+      </div>
+      <div class="row"><input id="jcode" maxlength="5" placeholder="部屋コード" autocomplete="off" aria-label="部屋コード"><button class="sec" id="join" disabled>参加</button></div>
+      <p id="status" role="status">読み込み中…</p>
+    </div>
+    <details>
+      <summary>ルール</summary>
+      <ul>
+        <li>所持金200万円でスタート。自分の番にルーレット（1〜10）を回して進みます。</li>
+        <li><b>給料日</b>は止まっても通過しても給料がもらえます（就職前はアルバイト代10万円）。</li>
+        <li><b>就職・結婚・マイホーム・ゴール</b>は必ず止まるマス。就職では3つの職業から1つ、マイホームでは3つの家から選ぶか買わないかを選びます。</li>
+        <li>お金が足りなくなると自動で100万円単位で借金。ゴールで1.2倍にして返します。</li>
+        <li>ゴールボーナスは1着100万円、2着50万円。最後に「所持金＋家の売却額＋子ども1人30万円−借金の返済」で比べます。</li>
+        <li>盤のマスをタップすると、そのマスの内容が見られます。</li>
+      </ul>
+    </details>
+  </div>
+</main>
+
+<style>
+.game{max-width:1100px;margin:0 auto;padding:10px 12px 28px;display:grid;gap:10px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar .t{font-family:"Mochiy Pop One",sans-serif;font-size:18px;margin-right:auto}
+.chip{background:rgba(43,29,14,.12);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip b{letter-spacing:.15em}
+.bar button{min-height:40px;padding:0 14px;font-size:14px}
+#conn{font-size:13px;color:var(--mute);text-align:center;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;background:var(--card);padding:8px;border-radius:18px;box-shadow:0 6px 0 rgba(43,29,14,.15)}
+.sq{aspect-ratio:1;border-radius:6px;position:relative;padding:2px 3px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;min-height:0;overflow:hidden;font-weight:800;color:var(--ink);border:0;text-align:left;font-size:inherit;background:#eee}
+.sq .no{font-size:9px;opacity:.55;line-height:1}
+.sq .lb{font-size:clamp(9px,1.9vw,12px);line-height:1.05;letter-spacing:-.02em;word-break:keep-all}
+.k-start,.k-goal{background:var(--ink)!important;color:#fff}
+.k-pay{background:#bfe8c9}.k-job,.k-marry,.k-house{background:#ff8a7a;color:#3a0b04}
+.k-plus{background:#cfe0ff}.k-minus{background:#ffd9bd}.k-spin{background:#c6f0ee}.k-kid{background:#ffd0e6}.k-skip{background:#dcdcdc}.k-move{background:#e2d4ff}.k-lot{background:#fff0a6}
+.sq.sel{outline:3px solid var(--ink);outline-offset:-3px}
+.tok{position:absolute;width:42%;aspect-ratio:1;border-radius:50%;bottom:6%;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.4);transition:none}
+.tok.t0{left:6%;background:var(--p0)}.tok.t1{right:6%;background:var(--p1)}
+.tok.me{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12%)}}
+#sqinfo{font-size:14px;margin:0;min-height:1.6em;background:var(--card);border-radius:12px;padding:8px 12px}
+.side{display:grid;gap:10px}
+.pl{background:var(--card);border-radius:16px;padding:10px 12px;border:3px solid transparent;box-shadow:0 4px 0 rgba(43,29,14,.12)}
+.pl.on{border-color:var(--ink)}
+.pl .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}.dot.d0{background:var(--p0)}.dot.d1{background:var(--p1)}
+.pl .nm{font-weight:800}.pl .mo{margin-left:auto;font:400 24px/1 "Mochiy Pop One",sans-serif}.pl .mo small{font-size:13px}
+.pl .info{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:4px}
+.tag{border-radius:999px;padding:0 8px;font-size:12px;font-weight:800;background:var(--ink);color:#fff}
+.spinbox{background:var(--card);border-radius:18px;padding:12px;display:grid;justify-items:center;gap:10px;box-shadow:0 4px 0 rgba(43,29,14,.12)}
+.turn{font-weight:800;font-size:clamp(17px,3.6vw,22px);text-align:center;margin:0;line-height:1.3}
+.wheelwrap{position:relative;width:min(56vw,200px);aspect-ratio:1}
+.wheelwrap::before{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);border:11px solid transparent;border-top:18px solid var(--ink);z-index:2}
+.wheel{position:absolute;inset:0;border-radius:50%;border:5px solid var(--ink);background:conic-gradient(#e5322d 0 36deg,#f2b705 0 72deg,#2f9e44 0 108deg,#1f6feb 0 144deg,#8a5cd6 0 180deg,#e5322d 0 216deg,#f2b705 0 252deg,#2f9e44 0 288deg,#1f6feb 0 324deg,#8a5cd6 0 360deg);transition:transform 1.6s cubic-bezier(.15,.7,.2,1)}
+.wheel .n{position:absolute;inset:0}.wheel .n span{position:absolute;top:6%;left:50%;transform:translateX(-50%);color:#fff;font:400 clamp(14px,3.6vw,20px)/1 "Mochiy Pop One",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.wheel::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--card);border:4px solid var(--ink)}
+#res{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(22px,6vw,34px)/1 "Mochiy Pop One",sans-serif;z-index:1;pointer-events:none}
+.hist{background:var(--card);border-radius:16px;padding:10px 12px;font-size:13px;color:var(--mute);display:grid;gap:4px;max-height:180px;overflow:auto}
+.hist div:first-child{color:var(--ink);font-weight:800}
+.wait{background:var(--card);border-radius:20px;padding:24px;text-align:center;display:grid;gap:12px;justify-items:center}
+.url{word-break:break-all;font-size:14px;background:rgba(43,29,14,.08);border-radius:10px;padding:8px 12px;max-width:100%}
+a.line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:12px;background:#06c755;color:#fff;font-weight:800;text-decoration:none}
+</style>
+<main class="game" id="game" hidden>
+  <div class="bar">
+    <span class="t">人生すごろく100</span>
+    <span class="chip">部屋 <b id="rcode"></b></span>
+    <span class="chip" id="wins"></span>
+    <button class="sec" id="invite">招待</button>
+    <button class="sec" id="leave">退出</button>
+  </div>
+  <p id="conn" role="status"></p>
+  <section class="wait" id="waitbox" hidden>
+    <div id="hostinv" style="display:grid;gap:12px;justify-items:center">
+      <div>このURLを相手に送ってください。相手が開くと対戦が始まります。</div>
+      <div class="url" id="wurl"></div>
+      <div class="row" style="justify-content:center"><a class="line" id="line" href="#" target="_blank" rel="noopener">LINEで送る</a><button class="sec" id="copy">招待文をコピー</button></div>
+      <div style="font-size:13px;color:var(--mute)">対戦中はこのページを開いたままにしてください（閉じると相手とつながらなくなります）。</div>
+    </div>
+    <div id="guestwait">部屋に接続しています…</div>
+  </section>
+  <section class="layout" id="table" hidden>
+    <div style="display:grid;gap:8px">
+      <div class="board" id="board"></div>
+      <p id="sqinfo">マスをタップすると内容が見られます</p>
+    </div>
+    <div class="side">
+      <div class="pl" id="pl0"></div>
+      <div class="pl" id="pl1"></div>
+      <div class="spinbox">
+        <p class="turn" id="turn"></p>
+        <div class="wheelwrap"><div class="wheel" id="wheel"></div><div id="res"></div></div>
+        <button class="pri" id="spin" style="width:100%">ルーレットを回す</button>
+      </div>
+      <div class="hist" id="hist" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(43,29,14,.55);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.box{background:var(--card);border-radius:22px;padding:22px;display:grid;gap:12px;justify-items:center;text-align:center;width:min(440px,100%);box-shadow:0 10px 0 rgba(43,29,14,.25)}
+.box h2{margin:0;font-size:26px;line-height:1.25}
+.box ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;width:100%}
+.box li{background:rgba(43,29,14,.07);border-radius:10px;padding:6px 10px}
+.opts{display:grid;gap:8px;width:100%}
+.opts button{background:#fff;border:3px solid var(--ink);color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;text-align:left;min-height:56px}
+.opts button small{font-weight:500;color:var(--mute)}
+.yt{width:100%;border-collapse:collapse;font-size:15px}.yt th,.yt td{padding:5px 6px;border-bottom:1px solid rgba(43,29,14,.15)}.yt td{text-align:right}.yt th{text-align:left;font-weight:500}.yt tr.tot td,.yt tr.tot th{font-weight:800;font-size:17px}
+.note{font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;z-index:20;max-width:90vw}
+</style>
+<div class="ov" id="evbox" hidden><div class="box"><div class="note" id="evwho"></div><h2 id="evtitle"></h2><div id="evtext" style="font-weight:800"></div><ul id="evlines"></ul><button class="pri" id="evok" style="width:100%">OK</button></div></div>
+<div class="ov" id="chbox" hidden><div class="box"><h2 id="chtitle"></h2><div class="note" id="chnote"></div><div class="opts" id="chopts"></div></div></div>
+<div class="ov" id="endbox" hidden><div class="box"><h2 id="endtitle"></h2>
+  <table class="yt" id="endtab"></table>
+  <button class="pri" id="again" style="width:100%">もう一度遊ぶ</button></div></div>
+<div id="toast" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PFX='jinsei-v1-';
+let peer=null,conn=null,role=null,code='',g=null,view=null,myName='',gid='',toastT=0,retryT=0;
+let shown=null,pending=null,anim=false,lastMv=-1,lastEv=-1,posOv=null,rot=0,evT=0,selSq=-1;
+
+/* ---------- helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+function setStatus(m){$('#status').textContent=m}
+function setConn(m){$('#conn').textContent=m}
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function fetchS(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const nm=(g,i)=>(g.players[i]&&g.players[i].name)||'相手';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- board (100 squares: 0..99) ---------- */
+const SQ=[
+ ['start','スタート！ 所持金200万円からはじまり'],
+ ['ev','入学祝いをもらう',{m:20}],
+ ['ev','教科書をまとめ買い',{m:-10}],
+ ['ev','サークルの合宿',{m:-10}],
+ ['pay'],
+ ['job','就職活動（必ず止まる）'],
+ ['ev','初任給で両親に食事をごちそう',{m:-10}],
+ ['ev','新しいスーツを買う',{m:-20}],
+ ['ev','歓迎会の一発芸が大ウケ',{m:10}],
+ ['pay'],
+ ['ev','資格試験に合格して昇給',{up:5}],
+ ['ev','寝坊して大遅刻。1回休み',{skip:1}],
+ ['ev','社内コンテストで入賞',{sp:5}],
+ ['ev','ひとり暮らしを始める',{m:-30}],
+ ['ev','友達の結婚式でご祝儀',{m:-10}],
+ ['pay'],
+ ['ev','宝くじを買う',{lot:1}],
+ ['ev','大型案件を受注',{m:40}],
+ ['ev','はじめての海外旅行',{m:-40}],
+ ['ev','仕事が順調。3マス進む',{mv:3}],
+ ['pay'],
+ ['ev','車を買う',{m:-60}],
+ ['ev','相手の誕生日にプレゼント',{to:10}],
+ ['ev','副業がバズる',{sp:10}],
+ ['ev','財布を落とす',{m:-20}],
+ ['pay'],
+ ['ev','昇進！ 給料アップ',{up:10}],
+ ['ev','投資の勉強代',{m:-20}],
+ ['ev','相手から旅行のお土産代をもらう',{from:10}],
+ ['ev','合コンで大失敗。2マス戻る',{mv:-2}],
+ ['marry','結婚（必ず止まる）'],
+ ['ev','新婚旅行',{m:-50}],
+ ['pay'],
+ ['ev','子どもが生まれる',{kid:1}],
+ ['ev','料理にハマって調理器具をそろえる',{m:-10}],
+ ['ev','ボーナス支給',{sp:10}],
+ ['ev','冷蔵庫がこわれる',{m:-30}],
+ ['pay'],
+ ['ev','双子が生まれる',{kid:2}],
+ ['ev','子育てで寝不足。1回休み',{skip:1}],
+ ['ev','株で大もうけ',{m:100}],
+ ['pay'],
+ ['ev','町内会の役員になる',{m:-10}],
+ ['ev','転勤で引っ越し',{m:-40}],
+ ['ev','仕事で大成功。4マス進む',{mv:4}],
+ ['ev','子どもの習い事',{m:-20}],
+ ['pay'],
+ ['ev','社長賞をもらう',{m:60}],
+ ['ev','車をぶつける',{m:-50}],
+ ['ev','宝くじを買う',{lot:1}],
+ ['ev','子どもが生まれる',{kid:1}],
+ ['pay'],
+ ['ev','家族旅行',{m:-40}],
+ ['ev','健康診断でオールA',{m:10}],
+ ['ev','相手にごはんをおごってもらう',{from:20}],
+ ['house','マイホーム購入（必ず止まる）'],
+ ['ev','引っ越し祝いをもらう',{m:30}],
+ ['pay'],
+ ['ev','庭でバーベキュー',{m:-10}],
+ ['ev','部長に昇進！ 給料アップ',{up:15}],
+ ['ev','株が暴落',{m:-80}],
+ ['ev','子どもの入学式',{m:-30}],
+ ['pay'],
+ ['ev','友人の起業に出資',{sp:-10}],
+ ['ev','出資先が上場！',{m:150}],
+ ['ev','道に迷う。3マス戻る',{mv:-3}],
+ ['ev','ペットを飼う',{m:-20}],
+ ['pay'],
+ ['ev','子どもが作文コンクールで入賞',{m:20}],
+ ['ev','屋根の修理',{m:-50}],
+ ['ev','相手にお金を貸す（返ってこない）',{to:30}],
+ ['ev','講演会に呼ばれる',{sp:8}],
+ ['pay'],
+ ['ev','ぎっくり腰。1回休み',{skip:1}],
+ ['ev','子どもの結婚式',{m:-50}],
+ ['ev','孫が生まれてお祝いを渡す',{m:-10}],
+ ['ev','宝くじを買う',{lot:1}],
+ ['pay'],
+ ['ev','役員に昇進！ 給料アップ',{up:20}],
+ ['ev','絶好調。2マス進む',{mv:2}],
+ ['ev','早期退職の特別手当',{sp:15}],
+ ['ev','家をリフォーム',{m:-60}],
+ ['pay'],
+ ['ev','趣味の盆栽が高値で売れる',{m:50}],
+ ['ev','怪しいもうけ話にだまされる',{m:-100}],
+ ['ev','相手から還暦のお祝いをもらう',{from:20}],
+ ['ev','世界一周旅行',{m:-100}],
+ ['pay'],
+ ['ev','自分史を出版',{sp:10}],
+ ['ev','温泉でのんびり。1回休み',{skip:1}],
+ ['ev','孫におこづかい',{m:-20}],
+ ['ev','蔵の骨董品が国宝級！',{m:200}],
+ ['pay'],
+ ['ev','遠い親戚の遺産を相続',{m:100}],
+ ['ev','終活セミナーに参加',{m:-10}],
+ ['ev','元気いっぱい。3マス進む',{mv:3}],
+ ['ev','相手に寄付をする',{to:20}],
+ ['pay'],
+ ['ev','最後の宝くじ',{lot:1}],
+ ['goal','ゴール（引退）'],
+].map(([k,t,e],i)=>({i,k,t:t||'給料日',e:e||{}}));
+const STOPS=new Set(['job','marry','house','goal']);
+const JOBS=[['会社員',30],['教師',30],['エンジニア',40],['医師',60],['パイロット',55],['研究者',35],['パティシエ',25],['消防士',35],['弁護士',55],['コンサルタント',50],['漫画家',20],['動画配信者',0]];
+const HOUSES=[['小さな一軒家',300,400],['駅近マンション',500,700],['海の見える豪邸',900,1400]];
+function sqLabel(s){
+  const e=s.e;
+  switch(s.k){case 'start':return 'START';case 'goal':return 'ゴール';case 'pay':return '給料';case 'job':return '就職';case 'marry':return '結婚';case 'house':return '家'}
+  if(e.m!=null)return (e.m>0?'+':'')+e.m;
+  if(e.sp!=null)return e.sp>0?'運':'出資';
+  if(e.kid)return '子ども';if(e.skip)return '休み';if(e.mv)return e.mv>0?`${e.mv}進む`:`${-e.mv}戻る`;
+  if(e.from)return 'もらう';if(e.to)return '払う';if(e.up)return '昇給';if(e.lot)return 'くじ';return '';
+}
+function sqKind(s){
+  const e=s.e;if(s.k!=='ev')return s.k;
+  if(e.m!=null)return e.m>0?'plus':'minus';if(e.sp!=null)return e.sp>0?'spin':'minus';if(e.kid)return 'kid';if(e.skip)return 'skip';if(e.mv)return 'move';
+  if(e.from||e.up)return 'plus';if(e.to)return 'minus';if(e.lot)return 'lot';return 'plus';
+}
+function sqDesc(s){
+  const e=s.e;let d=s.t;
+  if(s.k==='pay')return '給料日：止まるか通過すると給料がもらえる';
+  if(s.k==='job')return '就職：必ず止まる。3つの職業から1つ選ぶ';
+  if(s.k==='marry')return '結婚：必ず止まる。相手から20万円のお祝い';
+  if(s.k==='house')return 'マイホーム：必ず止まる。家を買うか選ぶ（ゴールで売却額が資産になる）';
+  if(s.k==='goal')return 'ゴール：1着は100万円、2着は50万円のボーナス';
+  if(s.k==='start')return d;
+  if(e.m!=null)d+=`：${e.m>0?'+':''}${e.m}万円`;
+  if(e.sp!=null)d+=`：ルーレット×${Math.abs(e.sp)}万円${e.sp>0?'もらう':'払う'}`;
+  if(e.kid)d+=`：子ども+${e.kid}人（相手から1人10万円のお祝い）`;
+  if(e.from)d+=`：相手から${e.from}万円もらう`;if(e.to)d+=`：相手に${e.to}万円払う`;
+  if(e.up)d+=`：給料+${e.up}万円`;if(e.lot)d+='：10万円で1枚購入。ルーレット10で500万円、8〜9で100万円';
+  return d;
+}
+
+/* ---------- game ---------- */
+const spin=()=>1+Math.floor(Math.random()*10);
+function newPlayer(){return {pos:0,money:200,debt:0,job:null,sal:0,kids:0,married:false,house:null,skip:false,done:false,rank:0}}
+function newMatch(g){
+  g.ps=[newPlayer(),newPlayer()];g.turn=g.first==null?(Math.random()<.5?0:1):g.first;g.first=1-g.turn;
+  g.phase='spin';g.choice=null;g.status='playing';g.mv=null;g.ev=null;g.hist=[`${nm(g,g.turn)}さんからスタート`];g.finishN=0;g.final=null;g.mvid=(g.mvid|0);
+}
+function addLog(g,s){g.hist.unshift(s);g.hist=g.hist.slice(0,8)}
+function pay(g,i,amount,lines){ // amount>0 gain, <0 loss; auto loan
+  const p=g.ps[i];p.money+=amount;
+  if(p.money<0){const need=Math.ceil(-p.money/100)*100;p.money+=need;p.debt+=need;lines.push(`お金が足りないので${need}万円借りた（ゴールで1.2倍返す）`)}
+}
+function salary(g,i){const p=g.ps[i];if(!p.job)return 10;if(p.job==='動画配信者')return spin()*8;return p.sal}
+function moveTo(g,i,steps,lines,path){ // forward/back, collect paydays (forward), stop at must-stops
+  const p=g.ps[i];
+  if(steps<0){for(let k=0;k<-steps&&p.pos>0;k++){p.pos--;path.push(p.pos)}return}
+  for(let k=0;k<steps&&p.pos<99;k++){
+    p.pos++;path.push(p.pos);const s=SQ[p.pos];
+    if(s.k==='pay'){const v=salary(g,i);pay(g,i,v,lines);lines.push(`給料日：${p.job?p.job:'アルバイト'}の給料 +${v}万円`)}
+    if(STOPS.has(s.k))break;
+  }
+}
+function act_spin(g,i){
+  if(g.status!=='playing'||g.turn!==i||g.phase!=='spin')return false;
+  const p=g.ps[i],n=spin(),from=p.pos,path=[from],lines=[];
+  moveTo(g,i,n,lines,path);
+  landing(g,i,lines,path,true);
+  g.mvid=(g.mvid|0)+1;g.mv={id:g.mvid,who:i,n,path};
+  const s=SQ[p.pos];
+  g.ev={id:g.mvid,who:i,title:`${n}が出た → ${p.pos}マス目`,sq:p.pos,text:s.k==='pay'?'給料日':s.t,lines};
+  addLog(g,`${nm(g,i)}：${n}が出て${p.pos}マス目「${s.k==='pay'?'給料日':s.t}」`+(lines.length?' / '+lines.join(' / '):''));
+  if(g.phase==='spin')nextTurn(g,i);
+}
+function landing(g,i,lines,path,allowMove){
+  const p=g.ps[i],s=SQ[p.pos],e=s.e,o=1-i,op=g.ps[o];
+  switch(s.k){
+    case 'job':{const pool=shuffle(JOBS.slice()).slice(0,3);g.choice={type:'job',opts:pool.map(([n,s])=>({name:n,sal:s}))};g.phase='choose';lines.push('職業を選ぼう');return}
+    case 'house':{g.choice={type:'house',opts:HOUSES.map(([n,pr,v])=>({name:n,price:pr,val:v}))};g.phase='choose';lines.push('家を買うか選ぼう');return}
+    case 'marry':{p.married=true;lines.push('結婚おめでとう！ 相手から20万円のお祝い');pay(g,o,-20,lines);pay(g,i,20,lines);return}
+    case 'goal':{p.done=true;g.finishN++;p.rank=g.finishN;const b=p.rank===1?100:50;pay(g,i,b,lines);lines.push(`${p.rank}着でゴール！ ボーナス+${b}万円`);return}
+  }
+  if(s.k!=='ev')return;
+  if(e.m!=null){pay(g,i,e.m,lines);lines.push(`${e.m>0?'+':''}${e.m}万円`)}
+  if(e.sp!=null){const r=spin(),v=r*e.sp;pay(g,i,v,lines);lines.push(`ルーレット${r} → ${v>0?'+':''}${v}万円`)}
+  if(e.kid){p.kids+=e.kid;const gift=10*e.kid;pay(g,o,-gift,lines);pay(g,i,gift,lines);lines.push(`子ども+${e.kid}人！ 相手から${gift}万円のお祝い`)}
+  if(e.skip){p.skip=true;lines.push('次の番は1回休み')}
+  if(e.from){pay(g,o,-e.from,lines);pay(g,i,e.from,lines);lines.push(`相手から${e.from}万円もらった`)}
+  if(e.to){pay(g,i,-e.to,lines);pay(g,o,e.to,lines);lines.push(`相手に${e.to}万円払った`)}
+  if(e.up){if(p.job&&p.job!=='動画配信者'){p.sal+=e.up;lines.push(`給料+${e.up}万円（今の給料${p.sal}万円）`)}else if(p.job){lines.push('配信者なので給料は変わらず、代わりに+30万円');pay(g,i,30,lines)}else lines.push('まだ就職していないので変化なし')}
+  if(e.lot){pay(g,i,-10,lines);const r=spin(),w=r===10?500:r>=8?100:0;if(w)pay(g,i,w,lines);lines.push(`宝くじ（10万円）：ルーレット${r} → ${w?`当たり！ +${w}万円`:'はずれ'}`)}
+  if(e.mv&&allowMove){moveTo(g,i,e.mv,lines,path);const s2=SQ[p.pos];lines.push(`${p.pos}マス目「${s2.k==='pay'?'給料日':s2.t}」へ`);landing(g,i,lines,path,false)}
+}
+function act_choose(g,i,k){
+  if(g.status!=='playing'||g.turn!==i||g.phase!=='choose'||!g.choice)return false;
+  const p=g.ps[i],c=g.choice,lines=[];k=+k;
+  if(c.type==='job'){const o=c.opts[k];if(!o)return false;p.job=o.name;p.sal=o.sal;lines.push(`${o.name}に就職！`+(o.name==='動画配信者'?'（給料日はルーレット×8万円）':`（給料${o.sal}万円）`))}
+  else if(c.type==='house'){if(k===-1)lines.push('家は買わなかった');else{const o=c.opts[k];if(!o)return false;pay(g,i,-o.price,lines);p.house={name:o.name,val:o.val};lines.push(`${o.name}を${o.price}万円で購入！（ゴールで${o.val}万円で売れる）`)}}
+  else return false;
+  g.choice=null;g.phase='spin';
+  g.mvid=(g.mvid|0)+1;g.ev={id:g.mvid,who:i,title:c.type==='job'?'就職':'マイホーム',sq:p.pos,text:'',lines};
+  addLog(g,`${nm(g,i)}：${lines.join(' / ')}`);
+  nextTurn(g,i);
+}
+function nextTurn(g,i){
+  if(g.ps[0].done&&g.ps[1].done){finish(g);return}
+  let t=1-i;
+  for(let k=0;k<3;k++){
+    if(g.ps[t].done){t=1-t;continue}
+    if(g.ps[t].skip){g.ps[t].skip=false;addLog(g,`${nm(g,t)}さんは1回休み`);if(!g.ps[1-t].done){t=1-t;continue}}
+    break;
+  }
+  g.turn=t;g.phase='spin';
+}
+function assets(p){const kids=p.kids*30,house=p.house?p.house.val:0,debt=Math.round(p.debt*1.2);return {money:p.money,kids,house,debt,total:p.money+kids+house-debt}}
+function finish(g){
+  g.status='over';g.phase='done';
+  const a=g.ps.map(assets);g.final=a;g.winner=a[0].total===a[1].total?-1:(a[0].total>a[1].total?0:1);
+  g.wins=g.wins||[0,0];if(g.winner>=0)g.wins[g.winner]++;
+  addLog(g,'全員ゴール！ 結果発表');
+}
+
+
+/* ---------- host side ---------- */
+function apply(g,i,d){
+  switch(d&&d.a){
+    case 'spin':return act_spin(g,i);
+    case 'choose':return act_choose(g,i,d.k);
+    case 'again':if(g.status!=='over')return false;newMatch(g);return;
+  }
+  return false;
+}
+function viewFor(i){return {me:i,players:g.players.map(p=>p?{name:p.name}:null),status:g.status,turn:g.turn,phase:g.phase,ps:g.ps||[],choice:g.choice,mv:g.mv,ev:g.ev,hist:g.hist||[],final:g.final,winner:g.winner,wins:g.wins||[0,0]}}
+function saveHost(){store('js1host',JSON.stringify({code,g}))}
+function sendState(){if(conn&&conn.open){try{conn.send({t:'state',v:viewFor(1)})}catch(e){}}}
+function commit(){saveHost();sendState();onView(viewFor(0))}
+function hostAct(i,d){if(apply(g,i,d)===false){if(i===1)sendState();return}commit()}
+function hostStart(saved){
+  role='host';
+  if(saved){code=saved.code;g=saved.g}
+  else{code=genCode();g={players:[{name:myName},null],status:'waiting',wins:[0,0],hist:[]}}
+  location.hash=code;saveHost();openHostPeer();onView(viewFor(0),true);
+}
+function openHostPeer(){
+  if(role!=='host')return;
+  setConn('サーバーに接続中…');
+  peer=new Peer(PFX+code,{debug:0});
+  peer.on('open',()=>setConn(g.players[1]?'相手の再接続を待っています':'相手の参加を待っています'));
+  peer.on('connection',c=>{
+    c.on('data',d=>onHostData(c,d));
+    c.on('close',()=>{if(conn===c){conn=null;setConn('相手との接続が切れました（再接続を待っています）')}});
+  });
+  peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){setConn('部屋を準備中…（数秒お待ちください）');peer.destroy();clearTimeout(retryT);retryT=setTimeout(openHostPeer,5000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setConn('サーバーとの接続が不安定です。再試行中…');
+    else if(e.type==='browser-incompatible')setConn('このブラウザは対応していません。SafariかChromeで開いてください');
+    else toast('接続エラー：'+e.type);
+  });
+}
+function onHostData(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='hello'){
+    const name=String(d.name||'ゲスト').slice(0,12),id=String(d.gid||'').slice(0,40),p=g.players[1];
+    if(p&&p.gid!==id){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),800);return}
+    if(conn&&conn!==c){try{conn.close()}catch(e){}}
+    conn=c;
+    if(!p){g.players[1]={name,gid:id};newMatch(g)}else p.name=name;
+    setConn('相手と接続中');commit();return;
+  }
+  if(d.t==='act'&&c===conn)hostAct(1,d);
+}
+
+/* ---------- guest side ---------- */
+function guestJoin(c){
+  role='guest';code=c;location.hash=c;store('js1guest',JSON.stringify({code:c}));
+  shown=null;render();setConn('サーバーに接続中…');
+  peer=new Peer({debug:0});
+  peer.on('open',connectHost);
+  peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){setConn('部屋が見つかりません。部屋を作った人がページを開いたままか確認してください（自動で再試行します）');clearTimeout(retryT);retryT=setTimeout(()=>{if(role==='guest'&&!conn&&peer&&!peer.destroyed)connectHost()},5000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setConn('サーバーとの接続が不安定です。再試行中…');
+    else if(e.type==='browser-incompatible')setConn('このブラウザは対応していません。SafariかChromeで開いてください');
+    else toast('接続エラー：'+e.type);
+  });
+}
+function connectHost(){
+  setConn('部屋に接続中…');
+  const c=peer.connect(PFX+code,{reliable:true});
+  c.on('open',()=>{conn=c;setConn('相手と接続中');c.send({t:'hello',name:myName,gid})});
+  c.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='state'&&d.v&&typeof d.v==='object')onView(d.v,!shown);
+    else if(d.t==='full'){toast('この部屋はもう2人そろっています');leave()}
+  });
+  c.on('close',()=>{if(conn===c){conn=null;setConn('接続が切れました。再接続中…');clearTimeout(retryT);retryT=setTimeout(()=>{if(role==='guest'&&!conn&&peer&&!peer.destroyed)connectHost()},3000)}});
+}
+
+/* ---------- actions ---------- */
+function doAct(a){
+  if(role==='host')hostAct(0,a);
+  else if(conn&&conn.open){try{conn.send(Object.assign({t:'act'},a))}catch(e){toast('送信できませんでした')}}
+  else toast('相手と接続されていません');
+}
+function nameOk(){myName=$('#name').value.trim().slice(0,12);if(!myName){toast('名前を入力してください');$('#name').focus();return false}store('lo2name',myName);return true}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function leave(){
+  clearTimeout(retryT);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
+  peer=null;conn=null;shown=null;pending=null;g=null;anim=false;
+  if(role==='host')store('js1host','');if(role==='guest')store('js1guest','');
+  role=null;code='';history.replaceState(null,'',location.pathname+location.search);
+  $('#game').hidden=true;$('#lobby').hidden=false;['#evbox','#chbox','#endbox'].forEach(s=>$(s).hidden=true);lobbyMode('');
+}
+function inviteURL(){return location.href.split('#')[0]+'#'+code}
+function inviteText(){return `人生すごろく100で対戦しよう！\n${inviteURL()}\n開いたら名前を入れて「参加」を押してね`}
+
+/* ---------- view flow (animations) ---------- */
+function onView(v,initial){
+  if(initial||!shown){shown=v;lastMv=v.mv?v.mv.id:-1;lastEv=v.ev?v.ev.id:-1;render();return}
+  if(anim){pending=v;return}
+  if(v.mv&&v.mv.id!==lastMv){pending=v;runMove(v.mv);return}
+  shown=v;render();maybeEvent(v);
+}
+async function runMove(mv){
+  anim=true;lastMv=mv.id;render();
+  const n=Math.min(10,Math.max(1,mv.n|0));
+  // wheel
+  const tgt=(n-1)*36+18;rot=Math.ceil(rot/360)*360+(RM?360:1800)-tgt;
+  $('#res').textContent='';$('#wheel').style.transform=`rotate(${rot}deg)`;
+  await sleep(RM?200:1700);$('#res').textContent=n;
+  // walk
+  const path=Array.isArray(mv.path)?mv.path.map(x=>Math.min(99,Math.max(0,x|0))):[];
+  for(let k=0;k<path.length;k++){posOv={who:mv.who===1?1:0,pos:path[k]};drawTokens();await sleep(RM?20:path.length>12?110:170)}
+  await sleep(250);
+  posOv=null;anim=false;
+  const v=pending||shown;pending=null;shown=v;render();maybeEvent(v);
+  if(pending){const p=pending;pending=null;onView(p)}
+}
+function maybeEvent(v){
+  const e=v.ev;if(!e||e.id===lastEv)return;lastEv=e.id;
+  const me=v.me===1?1:0,P=v.players||[],who=e.who===1?1:0;
+  $('#evwho').textContent=who===me?'あなた':`${(P[who]&&P[who].name)||'相手'}さん`;
+  $('#evtitle').textContent=e.title||'';$('#evtext').textContent=e.text||'';
+  $('#evlines').innerHTML=(Array.isArray(e.lines)?e.lines:[]).map(l=>`<li>${esc(l)}</li>`).join('');
+  $('#evbox').hidden=false;clearTimeout(evT);evT=setTimeout(()=>{$('#evbox').hidden=true;render()},who===me?7000:5000);
+  render();
+}
+
+/* ---------- render ---------- */
+const order=[];for(let r=0;r<10;r++)for(let c=0;c<10;c++)order.push(r%2?r*10+9-c:r*10+c);
+function buildBoard(){
+  $('#board').innerHTML=order.map(i=>{const s=SQ[i];return `<button class="sq k-${sqKind(s)}" data-i="${i}" aria-label="${i}マス目 ${esc(sqDesc(s))}"><span class="no">${i}</span><span class="lb">${esc(sqLabel(s))}</span></button>`}).join('');
+}
+function drawTokens(){
+  const v=shown;if(!v)return;const me=v.me===1?1:0;
+  document.querySelectorAll('#board .tok').forEach(t=>t.remove());
+  (Array.isArray(v.ps)?v.ps:[]).forEach((p,i)=>{
+    let pos=Math.min(99,Math.max(0,p.pos|0));if(posOv&&posOv.who===i)pos=posOv.pos;
+    const el=$(`#board .sq[data-i="${pos}"]`);if(el)el.insertAdjacentHTML('beforeend',`<span class="tok t${i}${i===me?' me':''}"></span>`);
+  });
+}
+function plHTML(v,i,me){
+  const p=(v.ps||[])[i]||{},P=v.players||[],name=(P[i]&&P[i].name)||'相手';
+  const tags=[p.done?`<span class="tag">${p.rank|0}着でゴール</span>`:'',p.skip?'<span class="tag">次は1回休み</span>':''].join('');
+  const info=[`${p.pos|0}マス目`,p.job?`${esc(p.job)}（給料${p.job==='動画配信者'?'ルーレット×8':(p.sal|0)}万）`:'就職前',p.married?'既婚':'',p.kids?`子ども${p.kids|0}人`:'',p.house?esc(p.house.name):'',p.debt?`借金${p.debt|0}万`:''].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
+  return `<div class="hd"><span class="dot d${i}"></span><span class="nm">${esc(name)}${i===me?'（あなた）':''}</span>${tags}<span class="mo">${(p.money|0).toLocaleString()}<small>万円</small></span></div><div class="info">${info}</div>`;
+}
+function render(){
+  $('#lobby').hidden=true;$('#game').hidden=false;$('#rcode').textContent=code;
+  const v=shown;
+  const hostWait=role==='host'&&v&&v.status==='waiting';
+  $('#waitbox').hidden=!(hostWait||!v);$('#hostinv').hidden=!hostWait;$('#guestwait').hidden=!!v;
+  $('#table').hidden=!v||v.status==='waiting';$('#invite').hidden=role!=='host';
+  if(hostWait){$('#wurl').textContent=inviteURL();$('#line').href='https://line.me/R/share?text='+encodeURIComponent(inviteText())}
+  if(!v||v.status==='waiting'){$('#wins').hidden=true;return}
+  if(!$('#board').children.length)buildBoard();
+  const me=v.me===1?1:0,o=1-me,P=v.players||[],pn=i=>(P[i]&&P[i].name)||'相手',W=Array.isArray(v.wins)?v.wins:[0,0];
+  $('#wins').hidden=false;$('#wins').textContent=`勝ち数 ${W[me]|0} − ${W[o]|0}`;
+  [0,1].forEach(i=>{const el=$('#pl'+i),idx=i===0?me:o;el.innerHTML=plHTML(v,idx,me);el.classList.toggle('on',v.status==='playing'&&v.turn===idx)});
+  drawTokens();
+  const playing=v.status==='playing',myTurn=playing&&v.turn===me;
+  const tr=$('#turn');
+  tr.textContent=anim?'ルーレット中…':!playing?'ゲーム終了':v.phase==='choose'?(myTurn?'選んでください':`${pn(o)}さんが選んでいます…`):myTurn?'あなたの番！':`${pn(o)}さんの番…`;
+  $('#spin').disabled=!(myTurn&&v.phase==='spin'&&!anim&&$('#evbox').hidden);
+  $('#hist').innerHTML=(Array.isArray(v.hist)?v.hist:[]).slice(0,6).map(h=>`<div>${esc(h)}</div>`).join('');
+  // choice
+  const ch=$('#chbox'),c=v.choice;ch.hidden=!(myTurn&&v.phase==='choose'&&c&&!anim&&$('#evbox').hidden);
+  if(!ch.hidden){
+    const p=(v.ps||[])[me]||{},opts=Array.isArray(c.opts)?c.opts:[];
+    if(c.type==='job'){$('#chtitle').textContent='職業を選ぼう';$('#chnote').textContent='給料日にもらえる金額が決まります';
+      $('#chopts').innerHTML=opts.map((o,k)=>`<button data-k="${k}"><span>${esc(o.name)}</span><small>${o.name==='動画配信者'?'給料日ごとにルーレット×8万円':`給料 ${o.sal|0}万円`}</small></button>`).join('')}
+    else{$('#chtitle').textContent='マイホームを買う？';$('#chnote').textContent=`所持金 ${(p.money|0).toLocaleString()}万円（足りない分は借金になります）`;
+      $('#chopts').innerHTML=opts.map((o,k)=>`<button data-k="${k}"><span>${esc(o.name)}</span><small>${o.price|0}万円 → ゴールで${o.val|0}万円</small></button>`).join('')+'<button data-k="-1"><span>買わない</span><small>お金を残す</small></button>'}
+  }
+  // end
+  const eb=$('#endbox');eb.hidden=!(v.status==='over'&&!anim&&$('#evbox').hidden);
+  if(!eb.hidden&&Array.isArray(v.final)){
+    const a=v.final,wn=v.winner;
+    $('#endtitle').textContent=wn===-1?'引き分け！':wn===me?'あなたの勝ち！':`${pn(o)}さんの勝ち`;
+    const r=(lb,k,sign='')=>`<tr><th>${lb}</th><td>${sign}${((a[me]||{})[k]|0).toLocaleString()}</td><td>${sign}${((a[o]||{})[k]|0).toLocaleString()}</td></tr>`;
+    $('#endtab').innerHTML=`<tr><th></th><td><b>${esc(pn(me))}</b></td><td><b>${esc(pn(o))}</b></td></tr>`+r('所持金','money')+r('家の売却','house','+')+r('子ども（1人30万）','kids','+')+r('借金の返済','debt','−')+`<tr class="tot"><th>合計（万円）</th><td>${((a[me]||{}).total|0).toLocaleString()}</td><td>${((a[o]||{}).total|0).toLocaleString()}</td></tr>`;
+  }
+}
+
+/* ---------- events ---------- */
+$('#create').onclick=()=>{if(nameOk())hostStart(null)};
+const joinNow=()=>{const c=($('#jcode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return toast('5文字の部屋コードを入力してください');if(nameOk())guestJoin(c)};
+$('#join').onclick=joinNow;
+$('#jcode').addEventListener('keydown',e=>{if(e.key==='Enter')joinNow()});
+$('#leave').onclick=leave;
+$('#spin').onclick=()=>{$('#spin').disabled=true;doAct({a:'spin'})};
+$('#evok').onclick=()=>{clearTimeout(evT);$('#evbox').hidden=true;render()};
+$('#chopts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#chbox').hidden=true;doAct({a:'choose',k:+b.dataset.k})});
+$('#again').onclick=()=>doAct({a:'again'});
+$('#board').addEventListener('click',e=>{const b=e.target.closest('.sq');if(!b)return;const i=+b.dataset.i;
+  document.querySelectorAll('#board .sq.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+  $('#sqinfo').textContent=`${i}マス目：${sqDesc(SQ[i])}`});
+const copyInv=()=>navigator.clipboard.writeText(inviteText()).then(()=>toast('招待文をコピーしました'),()=>toast('コピーできませんでした。URLを長押しでコピーしてください'));
+$('#copy').onclick=copyInv;
+$('#invite').onclick=()=>{$('#waitbox').hidden=false;$('#hostinv').hidden=false;$('#guestwait').hidden=true;$('#wurl').textContent=inviteURL();$('#line').href='https://line.me/R/share?text='+encodeURIComponent(inviteText())};
+$('#wheel').innerHTML=Array.from({length:10},(_,k)=>`<div class="n" style="transform:rotate(${k*36+18}deg)"><span>${k+1}</span></div>`).join('');
+
+/* ---------- lobby ---------- */
+const KC={start:'#2b1d0e',goal:'#2b1d0e',pay:'#7fd39a',job:'#ff6b57',marry:'#ff6b57',house:'#ff6b57',plus:'#9cc0ff',minus:'#ffb98a',spin:'#8fe0dc',kid:'#ff9fcb',skip:'#bdbdbd',move:'#c4a8ff',lot:'#ffe066'};
+$('#mini').innerHTML=order.map(i=>`<i style="background:${KC[sqKind(SQ[i])]}"></i>`).join('');
+function lobbyMode(c){
+  $('#jcode').value=c||'';
+  $('#joinlead').hidden=!c;$('#hostpart').hidden=!!c;
+  $('#join').textContent=c?`部屋 ${c} に参加`:'参加';
+}
+function boot(){
+  gid=fetchS('lo2gid');if(!gid){gid='g'+Math.random().toString(36).slice(2,12);store('lo2gid',gid)}
+  myName=fetchS('lo2name')||'';$('#name').value=myName;
+  const hash=(location.hash||'').slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  lobbyMode(hash.length===5?hash:'');
+  if(typeof Peer!=='function'){setStatus('通信用のライブラリを読み込めませんでした。ページを再読み込みしてください。');return}
+  $('#create').disabled=false;$('#join').disabled=false;setStatus('');
+  let sh=null,sg=null;try{sh=JSON.parse(fetchS('js1host')||'null');sg=JSON.parse(fetchS('js1guest')||'null')}catch(e){}
+  if(sh&&sh.g&&sh.code&&(!hash||hash===sh.code))return hostStart(sh);
+  if(sg&&sg.code&&hash===sg.code&&myName)return guestJoin(sg.code);
+}
+boot();
+}
+</script>
+</body>
+</html>
