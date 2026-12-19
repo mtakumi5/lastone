@@ -78,8 +78,11 @@ details ul{padding-left:1.2em;margin:4px 0}
         <li>出せない・出したくないときは山札から1枚引きます。引いたカードが出せればそのカードだけ出せます（パスも可）。</li>
         <li>スキップ・リバース：相手は1回休み（2人なのでリバースもスキップ扱い）。</li>
         <li>ワイルド：好きな色を指定。ワイルドドロー4：色を指定して相手に4枚。</li>
-        <li><b>重ねルール</b>：ドロー2を出されたら、ドロー2かドロー4を重ねて相手に回せます（色は不問）。ドロー4にはドロー4だけ重ねられます。重ねられないときは、たまった枚数をまとめて引いて1回休み。</li>
-        <li>残り2枚で出す前に「ラスト1宣言」を押すこと。宣言せずに1枚になったら、相手は次に動く前に「指摘」できて、指摘されると2枚引きます。</li>
+        <li><b>まとめ出し</b>：同じ数字のカードは色に関係なく何枚でも同時に出せます。1枚目は場に出せるカードにして、2枚目以降の順番は自由に選べます。最後に出したカードの色が場の色になります。</li>
+        <li><b>プラスカードのまとめ出し</b>：+2と+4は何枚でも同時に出せて、順番も選べます（+4のあとに+2は置けません）。相手には合計の枚数がたまります。</li>
+        <li><b>上がりの制限</b>：最後の1枚が数字以外のカード（スキップ・リバース・+2・ワイルド・+4）だと上がれません。山札から引いてください。</li>
+        <li><b>重ねルール</b>：ドロー2を出されたら、ドロー2かドロー4を重ねて相手に回せます（色は不問）。ドロー4にはドロー4だけ重ねられます。重ねられないときは、たまった枚数をまとめて引きます。引いたあとはそのまま自分の番が続き、カードを出せます。</li>
+        <li>出したあと残り1枚になるときは、出す前に「ラスト1宣言」を押すこと。宣言せずに1枚になったら、相手は次に動く前に「指摘」できて、指摘されると2枚引きます。</li>
         <li>先に手札をなくした方の勝ち。勝ち数が記録されます。</li>
       </ul>
     </details>
@@ -126,6 +129,14 @@ details ul{padding-left:1.2em;margin:4px 0}
 .url{word-break:break-all;font-size:14px;background:rgba(0,0,0,.3);border-radius:10px;padding:8px 12px;max-width:100%}
 a.line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:12px;background:#06c755;color:#fff;font-weight:800;text-decoration:none}
 </style>
+<style>
+.ord{position:absolute;top:-9px;right:-9px;z-index:2;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:800 14px/26px "M PLUS Rounded 1c",sans-serif;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.hand .card.picked{transform:translateY(-16px);box-shadow:0 0 0 3px #fff,0 8px 16px rgba(0,0,0,.4)}
+.multi{background:rgba(0,0,0,.3);border-radius:18px;padding:14px;display:grid;gap:10px;justify-items:center;text-align:center;margin:4px auto;max-width:640px}
+.mt{font-size:14px;font-weight:800}.mnote{font-size:13px;color:var(--mute)}
+.mseq{display:flex;flex-wrap:wrap;gap:12px 8px;justify-content:center;align-items:center;min-height:60px;padding-top:8px}
+.mseq .card{--cw:40px}.mseq .ord{width:20px;height:20px;font-size:12px;line-height:20px;top:-8px;right:-8px}.arr{color:var(--mute);font-weight:800}
+</style>
 <main class="game" id="game" hidden>
   <div class="bar">
     <span class="t">ラストワン</span>
@@ -156,6 +167,12 @@ a.line{display:inline-flex;align-items:center;justify-content:center;min-height:
     </div>
     <p class="turn" id="turn"></p>
     <p id="log" aria-live="polite"></p>
+    <div class="multi" id="multi" hidden>
+      <div class="mt" id="mt">同じ数字のカードをタップして、出す順番を決めてください（もう一度タップで取り消し）</div>
+      <div class="mseq" id="mseq"></div>
+      <div class="mnote" id="mnote"></div>
+      <div class="acts"><button class="pri" id="mgo">この順番で出す</button><button class="sec" id="mcancel">やめる</button></div>
+    </div>
     <div class="acts">
       <button class="pri" id="uno">ラスト1宣言</button>
       <button class="sec" id="pass" hidden>パス</button>
@@ -189,7 +206,7 @@ const SYM={skip:'⊘',rev:'⇄',d2:'+2',wild:'W',wd4:'+4'};
 const VN={skip:'スキップ',rev:'リバース',d2:'ドロー2',wild:'ワイルド',wd4:'ワイルドドロー4'};
 const CCSS={r:'var(--r)',y:'var(--y)',g:'var(--g)',b:'var(--b)'};
 const PFX='lastone-v1-';
-let peer=null,conn=null,role=null,code='',g=null,view=null,myName='',gid='',pendingWild=null,lastLog='',toastT=0,retryT=0;
+let sel=null,peer=null,conn=null,role=null,code='',g=null,view=null,myName='',gid='',pendingWild=null,lastLog='',toastT=0,retryT=0;
 
 /* ---------- helpers ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
@@ -198,12 +215,13 @@ function setConn(m){$('#conn').textContent=m}
 function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function fetchS(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function cardHTML(c,cls='',tag='div',attrs=''){
+function cardHTML(c,cls='',tag='div',attrs='',extra=''){
   const cc=COLORS.includes(c.c)?c.c:'w',v=VALS.includes(c.v)?c.v:'0',s=SYM[v]||v;
-  return `<${tag} class="card c-${cc} ${cls}" ${attrs}><span class="in"><span class="big">${s}</span></span><span class="cn tl">${s}</span><span class="cn br">${s}</span></${tag}>`;
+  return `<${tag} class="card c-${cc} ${cls}" ${attrs}><span class="in"><span class="big">${s}</span></span><span class="cn tl">${s}</span><span class="cn br">${s}</span>${extra}</${tag}>`;
 }
 const backHTML=`<span class="in"><span class="big">1</span></span>`;
-function label(c,col){if(c.v==='wild'||c.v==='wd4')return `${VN[c.v]}（${CN[col]||''}指定）`;return `${CN[c.c]||''}の${/^\d$/.test(c.v)?c.v:VN[c.v]}`}
+const isNum=c=>/^\d$/.test(c.v),isPlus=c=>c.v==='d2'||c.v==='wd4';
+function label(c,col){if(c.v==='wild'||c.v==='wd4')return VN[c.v]+(CN[col]?`（${CN[col]}指定）`:'');return `${CN[c.c]||''}の${/^\d$/.test(c.v)?c.v:VN[c.v]}`}
 function nm(g,i){return (g.players[i]&&g.players[i].name)||'相手'}
 const H=(g,i)=>g['h'+i];
 function canPlayT(drawn,pend,color,t,c){if(drawn!=null&&c.id!==drawn)return false;if(!t)return false;if(pend>0)return t.v==='wd4'?c.v==='wd4':(c.v==='d2'||c.v==='wd4');return c.c==='w'||c.c===color||c.v===t.v}
@@ -220,27 +238,42 @@ function newRound(g){
   g.discard=[t];g.color=t.c;g.pend=0;g.turn=g.starter|0;g.drawn=null;g.uno=[false,false];g.unoPending=null;g.winner=null;g.status='playing';
   g.log=`${nm(g,g.turn)}さんの番からスタート`;
 }
+function seqError(cs,handLen){
+  if(!cs.length)return '出すカードをタップしてください';
+  const c=cs[0];
+  if(cs.length>1){
+    if(isNum(c)){if(!cs.every(x=>x.v===c.v))return '同じ数字のカードだけ選べます'}
+    else if(isPlus(c)){for(let k=1;k<cs.length;k++){if(!isPlus(cs[k]))return '+2と+4だけ選べます';if(cs[k-1].v==='wd4'&&cs[k].v==='d2')return '+4のあとに+2は置けません'}}
+    else return 'このカードはまとめて出せません';
+  }
+  if(cs.length===handLen&&!isNum(cs[cs.length-1]))return '数字以外のカードでは上がれません';
+  return '';
+}
 function canPlay(g,c){return canPlayT(g.drawn,g.pend,g.color,top(g),c)}
 function clearPending(g,actor){const p=g.unoPending;if(p!=null&&(p!==actor||H(g,p).length!==1))g.unoPending=null}
-function play(g,i,id,col){
-  if(g.status!=='playing'||g.turn!==i)return false;
-  const h=H(g,i),k=h.findIndex(c=>c.id===id);if(k<0)return false;
-  const c=h[k];if(!canPlay(g,c))return false;
-  if(c.c==='w'&&!COLORS.includes(col))return false;
-  clearPending(g,i);h.splice(k,1);g.discard.push(c);g.color=c.c==='w'?col:c.c;g.drawn=null;
-  const o=1-i;let msg=`${nm(g,i)}さんが${label(c,g.color)}を出した`;
+function play(g,i,ids,col){
+  if(!Array.isArray(ids))ids=[ids];ids=ids.map(Number);
+  if(g.status!=='playing'||g.turn!==i||!ids.length||ids.length>25||new Set(ids).size!==ids.length)return false;
+  const h=H(g,i),cs=ids.map(id=>h.find(c=>c.id===id));if(cs.some(c=>!c))return false;
+  const c=cs[0],last=cs[cs.length-1];if(!canPlay(g,c))return false;
+  if(seqError(cs,h.length))return false;
+  if(last.c==='w'&&!COLORS.includes(col))return false;
+  clearPending(g,i);
+  for(const x of cs){h.splice(h.indexOf(x),1);g.discard.push(x)}
+  g.color=last.c==='w'?col:last.c;g.drawn=null;
+  const o=1-i;let msg=`${nm(g,i)}さんが${cs.length>1?cs.map((x,k)=>label(x,k===cs.length-1?g.color:'')).join('→')+`の${cs.length}枚`:label(c,g.color)}を出した`;
   if(!h.length){g.winner=i;g.wins[i]=(g.wins[i]|0)+1;g.status='over';g.starter=1-(g.starter|0);g.unoPending=null;g.log=msg+`。${nm(g,i)}さんの勝ち！`;return}
   if(h.length===1){if(g.uno[i])msg+='（ラスト1宣言済み）';else g.unoPending=i}
   g.uno[i]=false;
   if(c.v==='skip'||c.v==='rev'){g.turn=i;msg+=`。${nm(g,o)}さんは1回休み`}
-  else if(c.v==='d2'||c.v==='wd4'){g.pend=(g.pend|0)+(c.v==='d2'?2:4);g.turn=o;msg+=`。${nm(g,o)}さんは重ねるか${g.pend}枚引く`}
+  else if(isPlus(c)){g.pend=(g.pend|0)+cs.reduce((a,x)=>a+(x.v==='d2'?2:4),0);g.turn=o;msg+=`。${nm(g,o)}さんは重ねるか${g.pend}枚引く`}
   else g.turn=o;
   g.log=msg;
 }
 function drawAct(g,i){
   if(g.status!=='playing'||g.turn!==i||g.drawn!=null)return false;
   clearPending(g,i);
-  if(g.pend>0){const n=g.pend;give(g,i,n);g.pend=0;g.turn=1-i;g.log=`${nm(g,i)}さんは${n}枚引いて1回休み`;return}
+  if(g.pend>0){const n=g.pend;give(g,i,n);g.pend=0;g.turn=i;g.drawn=null;g.log=`${nm(g,i)}さんが${n}枚引いた。続けて${nm(g,i)}さんの番`;return}
   if(!give(g,i,1)){g.turn=1-i;g.log=`山札が尽きたので${nm(g,i)}さんはパス`;return}
   const c=H(g,i)[H(g,i).length-1];
   if(canPlay(g,c)){g.drawn=c.id;g.log=`${nm(g,i)}さんが1枚引いた`}
@@ -250,7 +283,7 @@ function passAct(g,i){if(g.turn!==i||g.drawn==null)return false;g.drawn=null;g.t
 function declare(g,i){
   if(g.status!=='playing')return false;const n=H(g,i).length;
   if(g.unoPending===i&&n===1){g.unoPending=null;g.log=`${nm(g,i)}さん「ラスト1！」ギリギリセーフ`;return}
-  if(g.turn===i&&n===2&&!g.uno[i]){g.uno[i]=true;g.log=`${nm(g,i)}さんがラスト1を宣言`;return}
+  if(g.turn===i&&n>=2&&!g.uno[i]){g.uno[i]=true;g.log=`${nm(g,i)}さんがラスト1を宣言`;return}
   return false;
 }
 function catchAct(g,i){const o=1-i;if(g.status!=='playing'||g.unoPending!==o||H(g,o).length!==1)return false;give(g,o,2);g.unoPending=null;g.log=`${nm(g,i)}さんが指摘！ ${nm(g,o)}さんは宣言忘れで2枚引く`}
@@ -260,7 +293,7 @@ function catchAct(g,i){const o=1-i;if(g.status!=='playing'||g.unoPending!==o||H(
 /* ---------- host side ---------- */
 function apply(g,i,d){
   switch(d&&d.a){
-    case 'play':return play(g,i,+d.id,d.col);
+    case 'play':return play(g,i,Array.isArray(d.ids)?d.ids:[d.id],d.col);
     case 'draw':return drawAct(g,i);
     case 'pass':return passAct(g,i);
     case 'uno':return declare(g,i);
@@ -383,16 +416,32 @@ function render(){
   $('#ring').style.setProperty('--cur',CCSS[v.color]||'#fff');
   $('#cur').textContent=`場の色：${CN[v.color]||''}`+(v.pend>0?`　たまっている枚数 +${v.pend|0}`:'');
   const myTurn=v.status==='playing'&&v.turn===me;
+  const hand=Array.isArray(v.hand)?v.hand:[];
   const pile=$('#pile');pile.innerHTML=backHTML;pile.disabled=!(myTurn&&v.drawn==null);
-  const tr=$('#turn');tr.textContent=v.status!=='playing'?'':myTurn?(v.pend>0?`+${v.pend|0}枚！重ねるか、山札を押して引く`:v.drawn!=null?'引いたカードを出すか、パス':'あなたの番'):`${pn(o)}さんの番…`;
+  const tr=$('#turn');tr.textContent=v.status!=='playing'?'':myTurn?(v.pend>0?`+${v.pend|0}枚！重ねるか、山札を押して引く（引いたあとも出せます）`:v.drawn!=null?'引いたカードを出すか、パス':(hand.length===1&&!isNum(hand[0]))?'数字以外のカードでは上がれません。山札から引いてください':'あなたの番'):`${pn(o)}さんの番…`;
   tr.className='turn'+(myTurn?' mine':'');
   const lg=$('#log');if(v.log!==lastLog){lg.textContent=v.log||'';lg.classList.add('flash');setTimeout(()=>lg.classList.remove('flash'),1500);lastLog=v.log}
   // hand
-  const hand=Array.isArray(v.hand)?v.hand:[];
   const h=[...hand].sort((a,b)=>CORD(a.c)-CORD(b.c)||VORD(a.v)-VORD(b.v));
-  $('#hand').innerHTML=h.map(c=>{const ok=myTurn&&canPlayT(v.drawn,v.pend,v.color,t,c);return cardHTML(c,ok?'can':'','button',`data-id="${c.id|0}" ${ok?'':'disabled'} aria-label="${label(c,v.color)}"`)}).join('');
+  if(sel&&(!myTurn||!sel.ids.every(id=>hand.some(c=>c.id===id))))sel=null;
+  const okOne=c=>myTurn&&canPlayT(v.drawn,v.pend,v.color,t,c)&&!(hand.length===1&&!isNum(c));
+  $('#hand').innerHTML=h.map(c=>{
+    if(sel){const k=sel.ids.indexOf(c.id),pick=sel.kind==='plus'?isPlus(c):c.v===sel.v;
+      return cardHTML(c,k>=0?'picked':pick?'can':'','button',`data-id="${c.id|0}" ${pick?'':'disabled'} aria-label="${label(c)}"`,k>=0?`<span class="ord">${k+1}</span>`:'')}
+    const ok=okOne(c);return cardHTML(c,ok?'can':'','button',`data-id="${c.id|0}" ${ok?'':'disabled'} aria-label="${label(c)}"`)}).join('');
+  const mt=$('#multi');mt.hidden=!sel;
+  if(sel){
+    const cs=sel.ids.map(id=>hand.find(c=>c.id===id));
+    const firstOk=cs.length>0&&canPlayT(v.drawn,v.pend,v.color,t,cs[0]);
+    const err=!cs.length?seqError(cs,hand.length):!firstOk?'1枚目は場に出せるカードにしてください':seqError(cs,hand.length);
+    $('#mseq').innerHTML=cs.map((c,k)=>(k?'<span class="arr">→</span>':'')+cardHTML(c,'','div','',`<span class="ord">${k+1}</span>`)).join('');
+    const last=cs[cs.length-1],sum=cs.reduce((a,x)=>a+(x.v==='d2'?2:x.v==='wd4'?4:0),0);
+    $('#mnote').textContent=err||(last.c==='w'?'最後が+4なので、出したあとに色を選びます':`最後のカード（${CN[last.c]}）の色が場の色になります`)+(sum?`。相手に合計+${sum+(v.pend|0)}枚`:'');
+    $('#mt').textContent=sel.kind==='plus'?'+2・+4をタップして、出す順番を決めてください（もう一度タップで取り消し）':'同じ数字のカードをタップして、出す順番を決めてください（もう一度タップで取り消し）';
+    const go=$('#mgo');go.disabled=!!err;go.textContent=`この順番で出す（${cs.length}枚）`;
+  }
   const n=hand.length,u=$('#uno'),U=Array.isArray(v.uno)?v.uno:[];
-  u.disabled=!(v.status==='playing'&&((v.unoPending===me&&n===1)||(myTurn&&n===2&&!U[me])));
+  u.disabled=!(v.status==='playing'&&((v.unoPending===me&&n===1)||(myTurn&&n>=2&&!U[me])));
   u.textContent=U[me]?'宣言済み':v.unoPending===me?'今すぐラスト1宣言！':'ラスト1宣言';
   $('#pass').hidden=!(myTurn&&v.drawn!=null);
   // over
@@ -413,10 +462,17 @@ $('#catch').onclick=()=>doAct({a:'catch'});
 $('#again').onclick=()=>doAct({a:'again'});
 $('#hand').addEventListener('click',e=>{
   const b=e.target.closest('button.card');if(!b||b.disabled||!view)return;const id=+b.dataset.id;
-  const c=(view.hand||[]).find(x=>x.id===id);if(!c)return;
-  if(c.c==='w'){pendingWild=id;$('#picker').hidden=false;$('#picker button').focus()}else doAct({a:'play',id});
+  const hand=view.hand||[],c=hand.find(x=>x.id===id);if(!c)return;
+  if(sel){const k=sel.ids.indexOf(id);if(k>=0)sel.ids.splice(k,1);else if(sel.kind==='plus'?isPlus(c):c.v===sel.v)sel.ids.push(id);render();return}
+  if(isNum(c)&&hand.some(x=>x.id!==id&&x.v===c.v)){sel={kind:'num',v:c.v,ids:[id]};render()}
+  else if(isPlus(c)&&hand.some(x=>x.id!==id&&isPlus(x))){sel={kind:'plus',ids:[id]};render()}
+  else if(c.c==='w')askColor([id]);
+  else doAct({a:'play',ids:[id]});
 });
-$('#picker').addEventListener('click',e=>{const col=e.target.dataset&&e.target.dataset.col;if(!col)return;$('#picker').hidden=true;const id=pendingWild;pendingWild=null;doAct({a:'play',id,col})});
+function askColor(ids){pendingWild=ids;$('#picker').hidden=false;$('#picker button').focus()}
+$('#picker').addEventListener('click',e=>{const col=e.target.dataset&&e.target.dataset.col;if(!col||!pendingWild)return;$('#picker').hidden=true;const ids=pendingWild;pendingWild=null;doAct({a:'play',ids,col})});
+$('#mgo').onclick=()=>{if(!sel||!sel.ids.length)return;const ids=sel.ids.slice(),hand=view.hand||[],last=hand.find(x=>x.id===ids[ids.length-1]);sel=null;render();if(last&&last.c==='w')askColor(ids);else doAct({a:'play',ids})};
+$('#mcancel').onclick=()=>{sel=null;render()};
 $('#pcancel').onclick=()=>{$('#picker').hidden=true;pendingWild=null};
 const copyInv=()=>navigator.clipboard.writeText(inviteText()).then(()=>toast('招待文をコピーしました'),()=>toast('コピーできませんでした。URLを長押しでコピーしてください'));
 $('#copy').onclick=copyInv;$('#invite').onclick=()=>{$('#waitbox').hidden=false;$('#hostinv').hidden=false;$('#wurl').textContent=inviteURL();$('#line').href='https://line.me/R/share?text='+encodeURIComponent(inviteText())};
