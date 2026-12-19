@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>こいこい 2人対戦</title>
+<meta name="description" content="アカウント不要、URLを送るだけで2人でオンライン対戦できる花札こいこい">
+<meta property="og:title" content="こいこい 2人対戦">
+<meta property="og:description" content="URLを開いて名前を入れるだけ。2人でオンライン対戦できる花札こいこい">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Shippori+Mincho:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b0c0b;--bg2:#4a1512;--ink:#fbf3ea;--mute:#d6b8ad;--acc:#f6d365;--acc-ink:#2a1b02;--opp:#ff8a70;--back:#b3241c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 40%,var(--bg2),var(--bg) 72%);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:800}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--acc);color:var(--acc-ink)}
+.sec{background:rgba(255,255,255,.12);color:var(--ink)}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:var(--ink);padding:0 14px;width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hc{display:block;width:var(--w,60px);aspect-ratio:3/5;border-radius:calc(var(--w,60px)*.1);overflow:hidden;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.4);flex:none;padding:0;min-height:0;position:relative;border:2px solid #1b1b1b}
+.hc svg{display:block;width:100%;height:100%}
+.hc.hik{border-color:#c99a1e;box-shadow:0 0 0 2px #f6d365,0 3px 8px rgba(0,0,0,.4)}
+.hc.bk{background:var(--back);border-color:#1b1b1b}
+.hc.bk::after{content:"";position:absolute;inset:14%;border-radius:4px;background:#7c1610}
+button.hc:disabled{opacity:1;cursor:default}
+.hc.can{transform:translateY(-8px);box-shadow:0 0 0 3px var(--acc),0 8px 14px rgba(0,0,0,.45)}
+.hc.match::before{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px #1b1b1b;z-index:1}
+.hc.cand{box-shadow:0 0 0 4px var(--acc),0 0 18px var(--acc);animation:pulse 1s ease-in-out infinite}
+.hc.dim{filter:brightness(.55)}
+.hc.pop{animation:pop .5s ease-out}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--acc),0 0 4px var(--acc)}}
+@keyframes pop{0%{transform:scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+</style>
+
+<style>
+.lobby{max-width:1100px;margin:0 auto;padding:28px 18px 48px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.fan{position:relative;height:min(62vw,380px);display:flex;justify-content:center;align-items:center}
+.fan .hc{--w:clamp(78px,15vw,128px);position:absolute;transform-origin:50% 120%}
+.lobby h1{font:800 clamp(40px,7vw,60px)/1.05 "Shippori Mincho",serif;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 22px}
+.panel{background:rgba(0,0,0,.28);border-radius:20px;padding:20px;display:grid;gap:14px}
+.panel label,.lbl{font-weight:800;font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>input{flex:1 1 140px;width:auto}
+.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sizes button{background:rgba(255,255,255,.1);color:var(--ink);padding:6px 8px;line-height:1.3}
+.sizes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sizes small{display:block;font-weight:500;font-size:12px}
+.or{text-align:center;color:var(--mute);font-size:14px}
+#jcode{text-transform:uppercase;letter-spacing:.2em;font-weight:800}
+#status{min-height:1.5em;color:var(--acc);font-size:14px;margin:0}
+details{margin-top:18px;color:var(--mute);font-size:15px}
+summary{cursor:pointer;font-weight:800;color:var(--ink);min-height:44px;display:flex;align-items:center}
+details ul{padding-left:1.2em;margin:4px 0}
+.yt{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.yt td{padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.1)}.yt td:last-child{text-align:right;white-space:nowrap}
+@media(max-width:760px){.lobby{grid-template-columns:minmax(0,1fr)}.fan{height:50vw}}
+</style>
+<main class="lobby" id="lobby">
+  <div class="fan" aria-hidden="true" id="fan"></div>
+  <div>
+    <h1>こいこい</h1>
+    <p class="lead">花札で2人対戦。アカウント不要、URLを送るだけで遊べます。</p>
+    <div class="panel">
+      <p id="joinlead" hidden style="margin:0;font-weight:800">対戦に招待されています。名前を入れて参加してください。</p>
+      <div><label for="name">あなたの名前</label><input id="name" maxlength="12" placeholder="例：たくみ" autocomplete="nickname"></div>
+      <div id="hostpart" style="display:grid;gap:14px">
+        <div><div class="lbl">回戦数</div>
+          <div class="sizes" id="sizes"><button data-size="3" aria-pressed="false">3回戦<small>さくっと</small></button><button data-size="6" aria-pressed="true">6回戦<small>ふつう</small></button><button data-size="12" aria-pressed="false">12回戦<small>本格（12ヶ月）</small></button></div></div>
+        <button class="pri" id="create" disabled>部屋を作る</button>
+        <div class="or">または、部屋コードで参加</div>
+      </div>
+      <div class="row"><input id="jcode" maxlength="5" placeholder="部屋コード" autocomplete="off" aria-label="部屋コード"><button class="sec" id="join" disabled>参加</button></div>
+      <p id="status" role="status">読み込み中…</p>
+    </div>
+    <details>
+      <summary>遊び方と役</summary>
+      <ul>
+        <li>手札8枚・場8枚から開始。親から順に、手札を1枚出して場の<b>同じ月</b>の札と合わせて取ります。合う札がなければ場に置きます。</li>
+        <li>続けて山札を1枚めくり、同じように合わせます。場に同じ月が2枚あるときは取る札を選び、3枚あれば4枚まとめて取れます。</li>
+        <li>役ができたら「<b>こいこい</b>」（続けて点を伸ばす）か「<b>勝負</b>」（ここで上がる）を選びます。こいこい中に相手が上がると、相手の点が2倍になります。</li>
+        <li>7点以上で上がると2倍。手札がなくなっても誰も上がらなければ流局です。勝った人が次の親になります。</li>
+        <li>配られた手札に同じ月4枚（手四）か、4組のペア（くっつき）があれば、その場で6点。</li>
+      </ul>
+      <table class="yt">
+        <tr><td>五光（光5枚）</td><td>10点</td></tr>
+        <tr><td>四光（雨を除く光4枚）</td><td>8点</td></tr>
+        <tr><td>雨四光（雨を含む光4枚）</td><td>7点</td></tr>
+        <tr><td>三光（雨を除く光3枚）</td><td>5点</td></tr>
+        <tr><td>猪鹿蝶</td><td>5点</td></tr>
+        <tr><td>花見で一杯（桜に幕＋菊に盃）</td><td>5点</td></tr>
+        <tr><td>月見で一杯（芒に月＋菊に盃）</td><td>5点</td></tr>
+        <tr><td>赤短（松・梅・桜の短冊）</td><td>5点</td></tr>
+        <tr><td>青短（牡丹・菊・紅葉の短冊）</td><td>5点</td></tr>
+        <tr><td>赤短・青短の重複</td><td>10点</td></tr>
+        <tr><td>タネ（5枚、以降1枚ごと＋1）</td><td>1点〜</td></tr>
+        <tr><td>タン（短冊5枚、以降1枚ごと＋1）</td><td>1点〜</td></tr>
+        <tr><td>カス（10枚、以降1枚ごと＋1。菊に盃も数える）</td><td>1点〜</td></tr>
+      </table>
+    </details>
+  </div>
+</main>
+
+<style>
+.game{max-width:960px;margin:0 auto;padding:10px 12px 28px;display:grid;gap:10px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar .t{font:800 20px/1 "Shippori Mincho",serif;margin-right:auto}
+.chip{background:rgba(0,0,0,.3);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip b{letter-spacing:.15em;color:var(--acc)}
+.bar button{min-height:40px;padding:0 14px;font-size:14px}
+#conn{font-size:13px;color:var(--mute);text-align:center;margin:0}
+.side{background:rgba(0,0,0,.22);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who .nm{font-weight:800}.tag{border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
+.tag.oya{background:var(--ink);color:var(--bg)}.tag.koi{background:var(--opp);color:#2a0a05}
+.who .pt{margin-left:auto;font:800 22px/1 "Shippori Mincho",serif}.who .pt small{font-size:13px;margin-left:2px}
+.me .pt{color:var(--acc)}.opp .pt{color:var(--opp)}
+.caps{display:flex;flex-wrap:wrap;gap:6px 14px;min-height:44px;align-items:flex-end}
+.grp{display:flex;align-items:flex-end;gap:4px}.grp .lb{font-size:12px;color:var(--mute);margin-right:4px;white-space:nowrap}
+.grp .st{display:flex;padding-left:12px}.grp .hc{--w:26px;margin-left:-12px;border-width:1px}
+.yk{display:flex;flex-wrap:wrap;gap:6px}.yk span{background:var(--acc);color:var(--acc-ink);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800}
+.yk span.none{background:none;color:var(--mute);padding:0;font-weight:500}
+.backs{display:flex;padding-left:16px}.backs .hc{--w:22px;margin-left:-14px;border-width:1px}
+.fieldwrap{display:flex;gap:12px;align-items:flex-start;padding:4px 0}
+.deck{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute);flex:none}
+.deck .hc{--w:clamp(42px,10vw,62px)}
+.field{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-content:flex-start;min-height:80px}
+.field .hc{--w:clamp(40px,10vw,62px)}
+.pend{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--acc);font-weight:800;flex:none}
+.pend .hc{--w:clamp(42px,10vw,62px)}
+.turn{text-align:center;font-weight:800;font-size:clamp(18px,3.8vw,24px);line-height:1.25;margin:0}
+.turn.mine{color:var(--acc)}
+#log{text-align:center;color:var(--mute);margin:0;min-height:1.6em;font-size:14px}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:10px 0 2px}
+.hand .hc{--w:clamp(42px,11vw,72px)}
+.wait{background:rgba(0,0,0,.25);border-radius:20px;padding:24px;text-align:center;display:grid;gap:12px;justify-items:center}
+.url{word-break:break-all;font-size:14px;background:rgba(0,0,0,.3);border-radius:10px;padding:8px 12px;max-width:100%}
+a.line{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:12px;background:#06c755;color:#fff;font-weight:800;text-decoration:none}
+</style>
+<main class="game" id="game" hidden>
+  <div class="bar">
+    <span class="t">こいこい</span>
+    <span class="chip">部屋 <b id="rcode"></b></span>
+    <span class="chip" id="rnd"></span>
+    <button class="sec" id="invite">招待</button>
+    <button class="sec" id="leave">退出</button>
+  </div>
+  <p id="conn" role="status"></p>
+  <section class="wait" id="waitbox" hidden>
+    <div id="hostinv" style="display:grid;gap:12px;justify-items:center">
+      <div>このURLを相手に送ってください。相手が開くと対戦が始まります。</div>
+      <div class="url" id="wurl"></div>
+      <div class="row" style="justify-content:center"><a class="line" id="line" href="#" target="_blank" rel="noopener">LINEで送る</a><button class="sec" id="copy">招待文をコピー</button></div>
+      <div style="font-size:13px;color:var(--mute)">対戦中はこのページを開いたままにしてください（閉じると相手とつながらなくなります）。</div>
+    </div>
+    <div id="guestwait">部屋に接続しています…</div>
+  </section>
+  <section id="table" hidden style="display:grid;gap:10px">
+    <div class="side opp">
+      <div class="who"><span class="nm" id="onm"></span><span class="tag oya" id="ooya" hidden>親</span><span class="tag koi" id="okoi" hidden>こいこい中</span><div class="backs" id="obacks"></div><span class="pt" id="opt"></span></div>
+      <div class="caps" id="ocaps"></div>
+      <div class="yk" id="oyk"></div>
+    </div>
+    <div class="fieldwrap">
+      <div class="deck"><div class="hc bk" aria-hidden="true"></div><span id="dcount"></span></div>
+      <div class="field" id="field"></div>
+      <div class="pend" id="pend" hidden><span id="pendlb"></span><div id="pendcard"></div></div>
+    </div>
+    <p class="turn" id="turn"></p>
+    <p id="log" aria-live="polite"></p>
+    <div class="side me">
+      <div class="who"><span class="nm" id="mnm"></span><span class="tag oya" id="moya" hidden>親</span><span class="tag koi" id="mkoi" hidden>こいこい中</span><span class="pt" id="mpt"></span></div>
+      <div class="caps" id="mcaps"></div>
+      <div class="yk" id="myk"></div>
+    </div>
+    <div class="hand" id="hand"></div>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,4,3,.74);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.box{background:var(--bg);border-radius:22px;padding:22px;display:grid;gap:12px;justify-items:center;text-align:center;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12)}
+.box h2{margin:0;font:800 30px/1.2 "Shippori Mincho",serif}
+.big{font:800 44px/1 "Shippori Mincho",serif;color:var(--acc)}
+.note{font-size:13px;color:var(--mute)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}.btns button{flex:1 1 140px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;z-index:20;max-width:90vw}
+</style>
+<div class="ov" id="koibox" hidden><div class="box">
+  <h2>役ができました</h2>
+  <table class="yt" id="kylist"></table>
+  <div>今上がると <span class="big" id="kpts"></span> 点</div>
+  <div class="note" id="knote"></div>
+  <div class="btns"><button class="sec" id="bkoi">こいこい（続ける）</button><button class="pri" id="bshobu">勝負（上がる）</button></div>
+</div></div>
+<div class="ov" id="resbox" hidden><div class="box">
+  <h2 id="rtitle"></h2>
+  <table class="yt" id="rlist"></table>
+  <div class="note" id="rmult"></div>
+  <div id="rpts"></div>
+  <div id="rtot" style="font-weight:800"></div>
+  <button class="pri" id="bnext">次の回戦へ</button>
+  <div id="again" style="display:grid;gap:8px;width:100%"><div class="lbl">もう一度対戦（回戦数を選んでスタート）</div>
+    <div class="sizes"><button data-size="3">3回戦</button><button data-size="6">6回戦</button><button data-size="12">12回戦</button></div></div>
+</div></div>
+<div id="toast" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PFX='koikoi-v1-';
+let peer=null,conn=null,role=null,code='',g=null,view=null,myName='',gid='',lastLog='',toastT=0,retryT=0,size=6;
+
+/* ---------- helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+function setStatus(m){$('#status').textContent=m}
+function setConn(m){$('#conn').textContent=m}
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function fetchS(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const nm=(g,i)=>(g.players[i]&&g.players[i].name)||'相手';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- cards ---------- */
+const DEF=[
+ ['松',[['hikari','鶴'],['tan','赤短','aka'],['kasu'],['kasu']]],
+ ['梅',[['tane','鶯'],['tan','赤短','aka'],['kasu'],['kasu']]],
+ ['桜',[['hikari','幕'],['tan','赤短','aka'],['kasu'],['kasu']]],
+ ['藤',[['tane','時鳥'],['tan','短冊','red'],['kasu'],['kasu']]],
+ ['菖蒲',[['tane','八橋'],['tan','短冊','red'],['kasu'],['kasu']]],
+ ['牡丹',[['tane','蝶'],['tan','青短','ao'],['kasu'],['kasu']]],
+ ['萩',[['tane','猪'],['tan','短冊','red'],['kasu'],['kasu']]],
+ ['芒',[['hikari','月'],['tane','雁'],['kasu'],['kasu']]],
+ ['菊',[['tane','盃'],['tan','青短','ao'],['kasu'],['kasu']]],
+ ['紅葉',[['tane','鹿'],['tan','青短','ao'],['kasu'],['kasu']]],
+ ['柳',[['hikari','雨'],['tane','燕'],['tan','短冊','red'],['kasu']]],
+ ['桐',[['hikari','鳳凰'],['kasu'],['kasu'],['kasu']]],
+];
+const CARDS=[];DEF.forEach(([mn,list],mi)=>list.forEach(([t,name,rib],k)=>CARDS.push({id:mi*4+k,m:mi+1,mn,t,name:name||'',rib:rib||''})));
+const ID={TSURU:0,MAKU:8,CHOU:20,INO:24,TSUKI:28,SAKE:32,SHIKA:36,AME:40,HOUOU:44};
+const cardName=id=>{const c=CARDS[id];if(!c)return '';return c.t==='kasu'?`${c.mn}のカス`:`${c.mn}に${c.name}`};
+const mon=id=>CARDS[id]?CARDS[id].m:0;
+
+/* ---------- yaku ---------- */
+function yaku(caps){
+  const has=id=>caps.includes(id),of=t=>caps.filter(id=>CARDS[id]&&CARDS[id].t===t);
+  const L=[],hik=of('hikari').length,rain=has(ID.AME);
+  if(hik===5)L.push(['五光',10]);
+  else if(hik===4)L.push(rain?['雨四光',7]:['四光',8]);
+  else if(hik===3&&!rain)L.push(['三光',5]);
+  if(has(ID.INO)&&has(ID.SHIKA)&&has(ID.CHOU))L.push(['猪鹿蝶',5]);
+  if(has(ID.MAKU)&&has(ID.SAKE))L.push(['花見で一杯',5]);
+  if(has(ID.TSUKI)&&has(ID.SAKE))L.push(['月見で一杯',5]);
+  const tans=of('tan'),aka=tans.filter(id=>CARDS[id].rib==='aka').length,ao=tans.filter(id=>CARDS[id].rib==='ao').length;
+  if(aka===3&&ao===3)L.push(['赤短・青短の重複',10]);
+  else{if(aka===3)L.push(['赤短',5]);if(ao===3)L.push(['青短',5])}
+  const tane=of('tane').length;if(tane>=5)L.push([`タネ（${tane}枚）`,tane-4]);
+  if(tans.length>=5)L.push([`タン（${tans.length}枚）`,tans.length-4]);
+  const kasu=of('kasu').length+(has(ID.SAKE)?1:0);if(kasu>=10)L.push([`カス（${kasu}枚）`,kasu-9]);
+  return {list:L,total:L.reduce((a,x)=>a+x[1],0)};
+}
+
+/* ---------- game ---------- */
+const HK=(g,i)=>g['hand'+i],CP=(g,i)=>g['cap'+i];
+function startRound(g){
+  for(let tries=0;tries<50;tries++){
+    const d=shuffle([...Array(48).keys()]);
+    g.hand0=d.splice(0,8);g.hand1=d.splice(0,8);g.field=d.splice(0,8);g.deck=d;
+    const fm={};g.field.forEach(id=>fm[mon(id)]=(fm[mon(id)]||0)+1);
+    if(!Object.values(fm).some(n=>n===4))break;
+  }
+  g.cap0=[];g.cap1=[];g.turn=g.oya;g.phase='hand';g.koi=[false,false];g.lastPts=[0,0];
+  g.pendH=null;g.drawn=null;g.cands=[];g.hl=[];g.res=null;g.status='playing';
+  g.log=`第${g.round}回戦。親は${nm(g,g.oya)}さん`;
+  const te=[0,1].map(i=>teyaku(HK(g,i)));
+  if(te[0]||te[1]){const w=te[g.oya]?g.oya:(te[0]?0:1);finishRound(g,w,{reason:'teyaku',list:[[te[w],6]],base:6,mult:[],pts:6})}
+}
+function teyaku(h){
+  const c={};h.forEach(id=>c[mon(id)]=(c[mon(id)]||0)+1);const v=Object.values(c);
+  if(v.some(n=>n===4))return '手四';
+  if(v.length===4&&v.every(n=>n===2))return 'くっつき';
+  return '';
+}
+function matchIds(g,id){return g.field.filter(f=>mon(f)===mon(id))}
+function capture(g,i,ids){CP(g,i).push(...ids);g.field=g.field.filter(f=>!ids.includes(f))}
+function place(g,i,id,from){
+  const ms=matchIds(g,id);
+  if(ms.length===0){g.field.push(id);g.hl.push(id);return 'placed'}
+  if(ms.length===2)return 'choose';
+  const take=[id,...ms];capture(g,i,take);g.hl.push(...take);return 'took';
+}
+function playHand(g,i,id){
+  id=+id;if(g.status!=='playing'||g.turn!==i||g.phase!=='hand')return false;
+  const h=HK(g,i),k=h.indexOf(id);if(k<0)return false;
+  h.splice(k,1);g.hl=[];
+  const r=place(g,i,id);
+  if(r==='choose'){g.pendH=id;g.cands=matchIds(g,id);g.phase='pickH';g.log=`${nm(g,i)}さんが${cardName(id)}を出した。取る札を選択中`;return}
+  g.log=`${nm(g,i)}さんが${cardName(id)}を出した`+(r==='took'?'（取り）':'');
+  doDraw(g,i);
+}
+function pick(g,i,fid){
+  fid=+fid;if(g.status!=='playing'||g.turn!==i||!(g.phase==='pickH'||g.phase==='pickD')||!g.cands.includes(fid))return false;
+  if(g.phase==='pickH'){const id=g.pendH;capture(g,i,[id,fid]);g.hl.push(id,fid);g.pendH=null;g.cands=[];g.log=`${nm(g,i)}さんが${cardName(id)}で${cardName(fid)}を取った`;doDraw(g,i)}
+  else{const id=g.drawn;capture(g,i,[id,fid]);g.hl.push(id,fid);g.drawn=null;g.cands=[];g.log=g.log.replace('、取る札を選択中','')+`→${cardName(fid)}を取った`;afterTurn(g,i)}
+}
+function doDraw(g,i){
+  const id=g.deck.pop();
+  if(id==null){afterTurn(g,i);return}
+  const r=place(g,i,id);
+  if(r==='choose'){g.drawn=id;g.cands=matchIds(g,id);g.phase='pickD';g.log+=`。山札から${cardName(id)}、取る札を選択中`;return}
+  g.log+=`。山札から${cardName(id)}`+(r==='took'?'（取り）':'');
+  afterTurn(g,i);
+}
+function afterTurn(g,i){
+  g.phase='hand';g.cands=[];
+  const y=yaku(CP(g,i));
+  if(y.total>g.lastPts[i]){
+    if(!HK(g,0).length&&!HK(g,1).length){stop(g,i);return}
+    g.phase='koi';g.log+=`。役ができた！`;return;
+  }
+  nextTurn(g,i);
+}
+function nextTurn(g,i){
+  if(!HK(g,0).length&&!HK(g,1).length){finishRound(g,-1,{reason:'draw',list:[],base:0,mult:[],pts:0});return}
+  g.turn=1-i;g.phase='hand';
+}
+function decide(g,i,c){
+  if(g.status!=='playing'||g.turn!==i||g.phase!=='koi')return false;
+  if(c==='koikoi'){g.koi[i]=true;g.lastPts[i]=yaku(CP(g,i)).total;g.log=`${nm(g,i)}さんが「こいこい」！`;nextTurn(g,i);return}
+  if(c==='shobu'){stop(g,i);return}
+  return false;
+}
+function stop(g,i){
+  const y=yaku(CP(g,i));let pts=y.total;const mult=[];
+  if(y.total>=7){pts*=2;mult.push('7点以上で2倍')}
+  if(g.koi[1-i]){pts*=2;mult.push('相手のこいこいで2倍')}
+  finishRound(g,i,{reason:'stop',list:y.list,base:y.total,mult,pts});
+}
+function finishRound(g,w,res){
+  res.winner=w;g.res=res;g.phase='done';g.cands=[];g.pendH=null;g.drawn=null;
+  if(w>=0){g.total[w]+=res.pts;g.oya=w}
+  g.log=w<0?'流局（引き分け）':res.reason==='teyaku'?`${nm(g,w)}さんの手役「${res.list[0][0]}」で6点`:`${nm(g,w)}さんが勝負！ ${res.pts}点`;
+  g.status=g.round>=g.rounds?'over':'roundover';
+}
+function nextRound(g){if(g.status!=='roundover')return false;g.round++;startRound(g)}
+function newMatch(g,rounds){
+  g.rounds=[3,6,12].includes(+rounds)?+rounds:(g.rounds||6);g.round=1;g.total=[0,0];
+  if(g.oya==null)g.oya=Math.random()<.5?0:1;startRound(g);
+}
+
+
+/* ---------- card art ---------- */
+const MC=['','#e6efe0','#fbe8ee','#fdeef3','#efe9f8','#eae9f6','#fbe9e7','#f8ebe4','#eeeeea','#fbf4dc','#fbeadf','#e4eee6','#efeaf3'];
+const pet=(x,y,r,c)=>{let s='';for(let k=0;k<5;k++){const a=k*1.2566-1.57;s+=`<circle cx="${(x+Math.cos(a)*r).toFixed(1)}" cy="${(y+Math.sin(a)*r).toFixed(1)}" r="${(r*.62).toFixed(1)}" fill="${c}"/>`}return s+`<circle cx="${x}" cy="${y}" r="${(r*.4).toFixed(1)}" fill="#f6d04d"/>`};
+const star=(x,y,r,c)=>{let p=[];for(let k=0;k<10;k++){const a=k*.6283-1.57,rr=k%2?r*.45:r;p.push((x+Math.cos(a)*rr).toFixed(1)+','+(y+Math.sin(a)*rr).toFixed(1))}return `<polygon points="${p.join(' ')}" fill="${c}"/>`};
+function motif(m){
+  switch(m){
+  case 1:return '<path d="M4 92 Q30 44 56 92Z" fill="#2f6b35"/><path d="M10 72 Q30 36 50 72Z" fill="#3f8c46"/><path d="M17 54 Q30 28 43 54Z" fill="#56a85c"/><rect x="27" y="88" width="6" height="12" fill="#6d4c2f"/>';
+  case 2:return '<path d="M4 96 Q22 64 54 40" stroke="#5d3a22" stroke-width="3" fill="none"/>'+[[14,78,5],[28,64,5.5],[44,48,5],[40,70,4.5],[20,52,4.5]].map(a=>pet(...a,'#d0245e')).join('');
+  case 3:return [[16,50],[36,42],[26,64],[46,62],[14,80],[40,84],[28,30]].map(([x,y])=>pet(x,y,6,'#ef7aa0')).join('');
+  case 4:return '<ellipse cx="30" cy="22" rx="26" ry="5" fill="#4b7f3a"/>'+[12,24,36,48].map((x,j)=>{let s='';for(let k=0;k<8;k++)s+=`<circle cx="${x+(k%2?2:-2)}" cy="${28+k*8+j*2}" r="${4.2-k*.35}" fill="#7e57c2"/>`;return s}).join('');
+  case 5:return [8,16,26,36,46,54].map((x,k)=>`<path d="M${x} 100 Q${x+(k%2?6:-6)} 70 ${x+(k%2?-2:2)} ${44+k%3*6}" stroke="#3f7d3a" stroke-width="3" fill="none"/>`).join('')+[[18,40],[38,34],[30,56]].map(([x,y])=>`<path d="M${x} ${y-10} L${x+8} ${y+4} L${x} ${y+8} L${x-8} ${y+4}Z" fill="#4a2fa0"/>`).join('');
+  case 6:return '<ellipse cx="14" cy="84" rx="12" ry="7" fill="#2f5d34"/><ellipse cx="46" cy="86" rx="12" ry="7" fill="#2f5d34"/><circle cx="22" cy="58" r="13" fill="#c62828"/><circle cx="22" cy="58" r="6" fill="#ef6a5a"/><circle cx="42" cy="42" r="11" fill="#d23a3a"/><circle cx="42" cy="42" r="5" fill="#f08a7a"/>';
+  case 7:return [[6,96,40,30],[20,98,54,40],[34,98,14,36]].map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1} Q${(x1+x2)/2} ${y2+30} ${x2} ${y2}" stroke="#4f8a3e" stroke-width="2" fill="none"/>`).join('')+[[38,34],[34,44],[44,46],[50,40],[16,40],[20,50],[12,54],[30,60],[46,58],[24,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#d6455a"/>`).join('');
+  case 8:return '<path d="M0 100 L0 66 Q30 46 60 66 L60 100Z" fill="#2d2d2d"/>'+[10,20,30,40,50].map(x=>`<path d="M${x} 74 Q${x+4} 62 ${x+1} 52" stroke="#f4efe2" stroke-width="1.6" fill="none"/>`).join('');
+  case 9:{let s='';for(let k=0;k<12;k++)s+=`<ellipse cx="30" cy="40" rx="3.6" ry="13" transform="rotate(${k*30} 30 52)" fill="#f2b51d"/>`;return s+'<circle cx="30" cy="52" r="6" fill="#e0861b"/><ellipse cx="14" cy="86" rx="11" ry="6" fill="#3f7d3a"/><ellipse cx="46" cy="88" rx="11" ry="6" fill="#3f7d3a"/>'}
+  case 10:return [[18,40,11,'#d9411e'],[40,52,12,'#e8601e'],[22,70,10,'#f08a24'],[44,80,9,'#c93216'],[34,28,8,'#e8601e']].map(a=>star(...a)).join('');
+  case 11:return [8,18,30,42,52].map((x,k)=>`<path d="M${x} 0 Q${x+(k%2?10:-8)} 50 ${x+(k%2?2:-2)} ${80+k%2*12}" stroke="${k%2?'#22462a':'#3e7b3a'}" stroke-width="2.6" fill="none"/>`).join('');
+  case 12:return '<ellipse cx="16" cy="82" rx="15" ry="10" fill="#3c6e3a"/><ellipse cx="44" cy="84" rx="15" ry="10" fill="#335f33"/>'+[16,30,44].map((x,j)=>{let s=`<line x1="${x}" y1="${66-j%2*6}" x2="${x}" y2="${30-j%2*6}" stroke="#3c6e3a" stroke-width="2"/>`;for(let k=0;k<4;k++)s+=`<circle cx="${x+(k%2?3:-3)}" cy="${34+k*7-j%2*6}" r="3.4" fill="#8e44ad"/>`;return s}).join('');
+  }
+  return '';
+}
+const SVGC={};
+function cardSVG(id){
+  if(SVGC[id])return SVGC[id];const c=CARDS[id];if(!c)return '';
+  let s=`<svg viewBox="0 0 60 100" aria-hidden="true"><rect width="60" height="100" fill="${MC[c.m]}"/>`;
+  if(c.t==='hikari'){
+    if(c.name==='月')s+='<rect width="60" height="70" fill="#c8331f"/><circle cx="30" cy="34" r="17" fill="#fff6d8"/>';
+    else if(c.name==='雨')s+='<rect width="60" height="100" fill="#4a5a64"/>'+[6,16,26,36,46,56].map(x=>`<line x1="${x}" y1="0" x2="${x-6}" y2="100" stroke="#9fb3bf" stroke-width="1"/>`).join('');
+    else s+='<circle cx="30" cy="34" r="16" fill="#d7322a"/>';
+  }
+  s+=motif(c.m);
+  if(c.t==='tan'){
+    const col=c.rib==='ao'?'#1f4fb3':'#cf2b25';
+    s+=`<g transform="rotate(-8 30 50)"><rect x="23" y="20" width="14" height="56" fill="${col}" stroke="#1b1b1b" stroke-width=".8"/>`;
+    if(c.rib==='aka')s+=`<text x="30" y="28" fill="#fff" font-size="7.5" font-weight="800" writing-mode="tb" text-anchor="start" letter-spacing="1">${c.m===3?'みよしの':'あかよろし'}</text>`;
+    s+='</g>';
+  }
+  if(c.t==='hikari'||c.t==='tane')s+=`<rect y="82" width="60" height="18" fill="rgba(0,0,0,.62)"/><text x="30" y="95.5" fill="#fff" font-size="${c.name.length>2?10:12}" font-weight="800" text-anchor="middle">${c.name}</text>`;
+  const bt={hikari:['光','#c99a1e',14],tane:['種','#2e7d4f',14],tan:['短','#b3241c',14],kasu:['カス','#6b6b6b',20]}[c.t];
+  s+=`<rect x="2" y="2" width="${bt[2]}" height="14" rx="3" fill="${bt[1]}"/><text x="${2+bt[2]/2}" y="12.6" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">${bt[0]}</text>`;
+  s+=`<rect x="${58-c.mn.length*11}" y="2" width="${c.mn.length*11}" height="14" rx="3" fill="rgba(255,255,255,.85)"/><text x="${58-c.mn.length*5.5}" y="12.8" fill="#1b1b1b" font-size="10.5" font-weight="800" text-anchor="middle">${c.mn}</text>`;
+  return SVGC[id]=s+'</svg>';
+}
+const okId=x=>Number.isInteger(x)&&x>=0&&x<48;
+function cardEl(id,cls='',tag='div',attrs=''){if(!okId(id))return '';return `<${tag} class="hc ${CARDS[id].t==='hikari'?'hik':''} ${cls}" ${attrs} aria-label="${esc(cardName(id))}">${cardSVG(id)}</${tag}>`}
+const ids=a=>Array.isArray(a)?a.filter(okId):[];
+
+/* ---------- host side ---------- */
+function apply(g,i,d){
+  switch(d&&d.a){
+    case 'hand':return playHand(g,i,d.id);
+    case 'pick':return pick(g,i,d.id);
+    case 'koi':return decide(g,i,d.c);
+    case 'next':return nextRound(g);
+    case 'again':if(g.status!=='over')return false;newMatch(g,d.size);return;
+  }
+  return false;
+}
+function viewFor(i){
+  const w=g.status==='waiting';
+  return {me:i,players:g.players.map(p=>p?{name:p.name}:null),status:g.status,round:g.round,rounds:g.rounds,oya:g.oya,total:g.total,turn:g.turn,phase:g.phase,
+    hand:w?[]:HK(g,i),opp:w?0:HK(g,1-i).length,field:g.field||[],deck:(g.deck||[]).length,cap:[g.cap0||[],g.cap1||[]],drawn:g.drawn,pendH:g.pendH,cands:g.cands||[],koi:g.koi||[false,false],res:g.res,log:g.log,hl:g.hl||[]};
+}
+function saveHost(){store('kk1host',JSON.stringify({code,g}))}
+function sendState(){if(conn&&conn.open){try{conn.send({t:'state',v:viewFor(1)})}catch(e){}}}
+function commit(){saveHost();sendState();view=viewFor(0);render()}
+function hostAct(i,d){if(apply(g,i,d)===false){if(i===1)sendState();return}commit()}
+function hostStart(saved){
+  role='host';
+  if(saved){code=saved.code;g=saved.g}
+  else{code=genCode();g={players:[{name:myName},null],status:'waiting',rounds:size,round:1,total:[0,0],oya:null,log:'相手の参加を待っています'}}
+  location.hash=code;saveHost();openHostPeer();view=viewFor(0);render();
+}
+function openHostPeer(){
+  if(role!=='host')return;
+  setConn('サーバーに接続中…');
+  peer=new Peer(PFX+code,{debug:0});
+  peer.on('open',()=>setConn(g.players[1]?'相手の再接続を待っています':'相手の参加を待っています'));
+  peer.on('connection',c=>{
+    c.on('data',d=>onHostData(c,d));
+    c.on('close',()=>{if(conn===c){conn=null;setConn('相手との接続が切れました（再接続を待っています）')}});
+  });
+  peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){setConn('部屋を準備中…（数秒お待ちください）');peer.destroy();clearTimeout(retryT);retryT=setTimeout(openHostPeer,5000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setConn('サーバーとの接続が不安定です。再試行中…');
+    else if(e.type==='browser-incompatible')setConn('このブラウザは対応していません。SafariかChromeで開いてください');
+    else toast('接続エラー：'+e.type);
+  });
+}
+function onHostData(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='hello'){
+    const name=String(d.name||'ゲスト').slice(0,12),id=String(d.gid||'').slice(0,40),p=g.players[1];
+    if(p&&p.gid!==id){try{c.send({t:'full'})}catch(e){}setTimeout(()=>c.close(),800);return}
+    if(conn&&conn!==c){try{conn.close()}catch(e){}}
+    conn=c;
+    if(!p){g.players[1]={name,gid:id};newMatch(g,g.rounds)}else p.name=name;
+    setConn('相手と接続中');commit();return;
+  }
+  if(d.t==='act'&&c===conn)hostAct(1,d);
+}
+
+/* ---------- guest side ---------- */
+function guestJoin(c){
+  role='guest';code=c;location.hash=c;store('kk1guest',JSON.stringify({code:c}));
+  view=null;render();setConn('サーバーに接続中…');
+  peer=new Peer({debug:0});
+  peer.on('open',connectHost);
+  peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){setConn('部屋が見つかりません。部屋を作った人がページを開いたままか確認してください（自動で再試行します）');clearTimeout(retryT);retryT=setTimeout(()=>{if(role==='guest'&&!conn&&peer&&!peer.destroyed)connectHost()},5000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setConn('サーバーとの接続が不安定です。再試行中…');
+    else if(e.type==='browser-incompatible')setConn('このブラウザは対応していません。SafariかChromeで開いてください');
+    else toast('接続エラー：'+e.type);
+  });
+}
+function connectHost(){
+  setConn('部屋に接続中…');
+  const c=peer.connect(PFX+code,{reliable:true});
+  c.on('open',()=>{conn=c;setConn('相手と接続中');c.send({t:'hello',name:myName,gid})});
+  c.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='state'&&d.v&&typeof d.v==='object'){view=d.v;render()}
+    else if(d.t==='full'){toast('この部屋はもう2人そろっています');leave()}
+  });
+  c.on('close',()=>{if(conn===c){conn=null;setConn('接続が切れました。再接続中…');clearTimeout(retryT);retryT=setTimeout(()=>{if(role==='guest'&&!conn&&peer&&!peer.destroyed)connectHost()},3000)}});
+}
+
+/* ---------- actions ---------- */
+function doAct(a){
+  if(role==='host')hostAct(0,a);
+  else if(conn&&conn.open){try{conn.send(Object.assign({t:'act'},a))}catch(e){toast('送信できませんでした')}}
+  else toast('相手と接続されていません');
+}
+function nameOk(){myName=$('#name').value.trim().slice(0,12);if(!myName){toast('名前を入力してください');$('#name').focus();return false}store('lo2name',myName);return true}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function leave(){
+  clearTimeout(retryT);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}
+  peer=null;conn=null;view=null;g=null;
+  if(role==='host')store('kk1host','');if(role==='guest')store('kk1guest','');
+  role=null;code='';history.replaceState(null,'',location.pathname+location.search);
+  $('#game').hidden=true;$('#lobby').hidden=false;$('#koibox').hidden=true;$('#resbox').hidden=true;lobbyMode('');
+}
+function inviteURL(){return location.href.split('#')[0]+'#'+code}
+function inviteText(){return `花札こいこいで対戦しよう！\n${inviteURL()}\n開いたら名前を入れて「参加」を押してね`}
+
+/* ---------- render ---------- */
+const TYPES=[['hikari','光'],['tane','タネ'],['tan','短冊'],['kasu','カス']];
+function capsHTML(cs){
+  const out=TYPES.map(([t,lb])=>{const a=cs.filter(id=>CARDS[id].t===t);if(!a.length)return '';return `<div class="grp"><span class="lb">${lb} ${a.length}</span><div class="st">${a.map(id=>cardEl(id)).join('')}</div></div>`}).join('');
+  return out||'<span class="note">取り札なし</span>';
+}
+function ykHTML(cs){const y=yaku(cs);return y.list.length?y.list.map(([n,p])=>`<span>${esc(n)} ${p}点</span>`).join(''):'<span class="none">役なし</span>'}
+function rows(list){return list.map(([n,p])=>`<tr><td>${esc(n)}</td><td>${p|0}点</td></tr>`).join('')}
+function render(){
+  $('#lobby').hidden=true;$('#game').hidden=false;$('#rcode').textContent=code;
+  const v=view;
+  const hostWait=role==='host'&&v&&v.status==='waiting';
+  $('#waitbox').hidden=!(hostWait||!v);$('#hostinv').hidden=!hostWait;$('#guestwait').hidden=!!v;
+  $('#table').hidden=!v||v.status==='waiting';$('#invite').hidden=role!=='host';
+  if(hostWait){$('#wurl').textContent=inviteURL();$('#line').href='https://line.me/R/share?text='+encodeURIComponent(inviteText())}
+  if(!v||v.status==='waiting'){$('#koibox').hidden=true;$('#resbox').hidden=true;$('#rnd').hidden=true;return}
+  const me=v.me===1?1:0,o=1-me,P=v.players||[],pn=i=>(P[i]&&P[i].name)||'相手';
+  const T=Array.isArray(v.total)?v.total:[0,0],K=Array.isArray(v.koi)?v.koi:[];
+  const cap=[ids(v.cap&&v.cap[0]),ids(v.cap&&v.cap[1])],hand=ids(v.hand),field=ids(v.field),cands=ids(v.cands),hl=ids(v.hl);
+  $('#rnd').hidden=false;$('#rnd').textContent=`第${v.round|0}／${v.rounds|0}回戦`;
+  // players
+  $('#onm').textContent=pn(o);$('#mnm').textContent=pn(me)+'（あなた）';
+  $('#ooya').hidden=v.oya!==o;$('#moya').hidden=v.oya!==me;$('#okoi').hidden=!K[o];$('#mkoi').hidden=!K[me];
+  $('#opt').innerHTML=`${T[o]|0}<small>点</small>`;$('#mpt').innerHTML=`${T[me]|0}<small>点</small>`;
+  $('#obacks').innerHTML=Array.from({length:Math.min(v.opp|0,8)},()=>'<div class="hc bk"></div>').join('');
+  $('#ocaps').innerHTML=capsHTML(cap[o]);$('#mcaps').innerHTML=capsHTML(cap[me]);
+  $('#oyk').innerHTML=ykHTML(cap[o]);$('#myk').innerHTML=ykHTML(cap[me]);
+  // field
+  const playing=v.status==='playing',myTurn=playing&&v.turn===me;
+  const picking=myTurn&&(v.phase==='pickH'||v.phase==='pickD');
+  $('#dcount').textContent=`山札 ${v.deck|0}`;
+  $('#field').innerHTML=field.map(id=>{
+    const isC=cands.includes(id)&&(v.phase==='pickH'||v.phase==='pickD');
+    const cls=(isC&&picking?'cand ':'')+(picking&&!isC?'dim ':'')+(hl.includes(id)?'pop':'');
+    return cardEl(id,cls,picking&&isC?'button':'div',picking&&isC?`data-f="${id}"`:'');
+  }).join('');
+  const pendId=v.phase==='pickH'?v.pendH:v.phase==='pickD'?v.drawn:null;
+  $('#pend').hidden=!okId(pendId);
+  if(okId(pendId)){$('#pendlb').textContent=v.phase==='pickH'?'出した札':'山札から';$('#pendcard').innerHTML=cardEl(pendId,'pop')}
+  // turn text
+  const tr=$('#turn');
+  tr.textContent=!playing?'':v.phase==='koi'?(myTurn?'こいこいか勝負かを選んでください':`${pn(o)}さんが、こいこいするか考え中…`)
+    :picking?'光っている場の札から、取る札を選んでください'
+    :myTurn?'あなたの番：手札を1枚出してください':`${pn(o)}さんの番…`;
+  tr.className='turn'+(myTurn?' mine':'');
+  const lg=$('#log');if(v.log!==lastLog){lg.textContent=v.log||'';lastLog=v.log}
+  // hand
+  const canHand=myTurn&&v.phase==='hand';
+  const fm=new Set(field.map(mon));
+  $('#hand').innerHTML=[...hand].sort((a,b)=>a-b).map(id=>cardEl(id,(canHand?'can ':'')+(fm.has(mon(id))?'match':''),'button',`data-h="${id}" ${canHand?'':'disabled'}`)).join('');
+  // koi modal
+  const kb=$('#koibox');kb.hidden=!(myTurn&&v.phase==='koi');
+  if(!kb.hidden){const y=yaku(cap[me]);let p=y.total;const n=[];if(p>=7){p*=2;n.push('7点以上なので2倍')}if(K[o]){p*=2;n.push('相手がこいこい中なので2倍')}
+    $('#kylist').innerHTML=rows(y.list);$('#kpts').textContent=p;$('#knote').textContent=(n.join('・')||'')+(n.length?'。':'')+'こいこいすると、さらに役を伸ばすまで上がれません。その間に相手が上がると相手の点が2倍になります。'}
+  // result modal
+  const rb=$('#resbox'),r=v.res;rb.hidden=!(r&&(v.status==='roundover'||v.status==='over'));
+  if(!rb.hidden){
+    const w=r.winner;
+    $('#rtitle').textContent=w===-1?'流局（引き分け）':w===me?'あなたの勝ち！':`${pn(o)}さんの勝ち`;
+    $('#rlist').innerHTML=rows(Array.isArray(r.list)?r.list:[]);
+    $('#rmult').textContent=Array.isArray(r.mult)&&r.mult.length?r.mult.join('・'):'';
+    $('#rpts').innerHTML=w>=0?`獲得 <span class="big">${r.pts|0}</span> 点`:'';
+    let tot=`合計　${pn(me)} ${T[me]|0}点 − ${T[o]|0}点 ${pn(o)}`;
+    if(v.status==='over')tot=`最終結果：${T[me]===T[o]?'引き分け':(T[me]>T[o]?'あなたの優勝！':pn(o)+'さんの優勝')}　（${T[me]|0}点 − ${T[o]|0}点）`;
+    $('#rtot').textContent=tot;
+    $('#bnext').hidden=v.status!=='roundover';$('#again').hidden=v.status!=='over';
+    $('#bnext').textContent=`第${(v.round|0)+1}回戦へ`;
+  }
+}
+
+/* ---------- events ---------- */
+$('#create').onclick=()=>{if(nameOk())hostStart(null)};
+const joinNow=()=>{const c=($('#jcode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)return toast('5文字の部屋コードを入力してください');if(nameOk())guestJoin(c)};
+$('#join').onclick=joinNow;
+$('#jcode').addEventListener('keydown',e=>{if(e.key==='Enter')joinNow()});
+$('#leave').onclick=leave;
+$('#sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;size=+b.dataset.size;store('kk1size',String(size));$('#sizes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#hand').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.disabled)return;doAct({a:'hand',id:+b.dataset.h})});
+$('#field').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;doAct({a:'pick',id:+b.dataset.f})});
+$('#bkoi').onclick=()=>doAct({a:'koi',c:'koikoi'});
+$('#bshobu').onclick=()=>doAct({a:'koi',c:'shobu'});
+$('#bnext').onclick=()=>doAct({a:'next'});
+$('#again').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;doAct({a:'again',size:+b.dataset.size})});
+const copyInv=()=>navigator.clipboard.writeText(inviteText()).then(()=>toast('招待文をコピーしました'),()=>toast('コピーできませんでした。URLを長押しでコピーしてください'));
+$('#copy').onclick=copyInv;
+$('#invite').onclick=()=>{$('#waitbox').hidden=false;$('#hostinv').hidden=false;$('#guestwait').hidden=true;$('#wurl').textContent=inviteURL();$('#line').href='https://line.me/R/share?text='+encodeURIComponent(inviteText())};
+
+/* ---------- lobby ---------- */
+$('#fan').innerHTML=[0,28,44,8,20].map((id,i)=>cardEl(id,'','div',`style="transform:rotate(${(i-2)*12}deg) translateY(${Math.abs(i-2)*10}px)"`)).join('');
+function lobbyMode(c){
+  $('#jcode').value=c||'';
+  $('#joinlead').hidden=!c;$('#hostpart').hidden=!!c;
+  $('#join').textContent=c?`部屋 ${c} に参加`:'参加';
+}
+function boot(){
+  gid=fetchS('lo2gid');if(!gid){gid='g'+Math.random().toString(36).slice(2,12);store('lo2gid',gid)}
+  myName=fetchS('lo2name')||'';$('#name').value=myName;
+  const ss=+fetchS('kk1size');if([3,6,12].includes(ss)){size=ss;$('#sizes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.size===ss)))}
+  const hash=(location.hash||'').slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  lobbyMode(hash.length===5?hash:'');
+  if(typeof Peer!=='function'){setStatus('通信用のライブラリを読み込めませんでした。ページを再読み込みしてください。');return}
+  $('#create').disabled=false;$('#join').disabled=false;setStatus('');
+  let sh=null,sg=null;try{sh=JSON.parse(fetchS('kk1host')||'null');sg=JSON.parse(fetchS('kk1guest')||'null')}catch(e){}
+  if(sh&&sh.g&&sh.code&&(!hash||hash===sh.code))return hostStart(sh);
+  if(sg&&sg.code&&hash===sg.code&&myName)return guestJoin(sg.code);
+}
+boot();
+}
+</script>
+</body>
+</html>
